@@ -18,6 +18,10 @@ def tt(d):
     return np.arange(int(d * SR)) / SR
 
 
+def lerp_(a, b, k):
+    return a + (b - a) * k
+
+
 def env_ad(n, a, d, curve=4.0):
     t = np.arange(n) / SR
     e = np.where(t < a, t / max(a, 1e-4), np.exp(-(t - a) * curve / max(d, 1e-4)))
@@ -212,6 +216,54 @@ def sfx(kind, g=1.0, dur=None):
         return (kick(80, 45, .4, 10) * .5 + metal([900, 2100], .4, 14) * .2) * g
     if kind == 'endhit':
         return (kick(70, 30, 2.5, 1.6) * .7 + lp(noise(int(2.5 * SR)), 150) * env_ad(int(2.5 * SR), .01, 1.6) * .3) * g
+    # ---- layered fight sounds (v5) ----
+    if kind == 'swish':  # fast blade/limb swing just before contact
+        n = int(.22 * SR); e = np.sin(np.pi * np.linspace(0, 1, n)) ** 3
+        sweep = np.linspace(0, 1, n)
+        x = bp(noise(n), 900, 5500) * e * (.6 + .4 * sweep)
+        return x * .35 * g
+    if kind == 'crack':  # flesh/bone contact: sharp transient + knocky body
+        n = int(.5 * SR); t = tt(.5)
+        x = hp(noise(n), 1800) * env_ad(n, .0005, .025) * 1.2
+        x += bp(noise(n), 500, 1600) * env_ad(n, .001, .06) * .9
+        x += np.sin(2 * np.pi * 190 * t) * np.exp(-t * 28) * .8
+        return np.tanh(x * 1.6) * .55 * g
+    if kind == 'metalhit':  # weapon on weapon / shield: bright clash with a ringing tail
+        n = int(1.4 * SR)
+        x = hp(noise(n), 2500) * env_ad(n, .0005, .03) * 1.1 + metal([830, 1475, 2290, 3710, 5120], 1.4, 3.2) * .8
+        x += kick(150, 70, 1.4, 14) * .6
+        return x * .42 * g
+    if kind == 'sub':  # the hit you feel: sub drop
+        d = .9; t = tt(d)
+        x = sine_sweep(75, 28, d) * np.exp(-t * 3.2) * np.clip(t / .004, 0, 1)
+        return x * .9 * g
+    if kind == 'stab':  # music stab locked to the hit: low brass-ish chord + taiko
+        d = 1.3; t = tt(d); n = len(t)
+        ch = sum(saw(f * (1 + dt), t) for f in (73.42, 110.0, 146.83, 174.61) for dt in (-.003, .003))
+        y = lp(ch, 1400, 2) * np.exp(-t * 3.5) * np.clip(t / .006, 0, 1) * .16
+        y += kick(120, 45, d, 5) * .8 + lp(noise(n), 900) * env_ad(n, .001, .08) * .3
+        return np.tanh(y * 1.4) * .6 * g
+    if kind == 'debris':  # gravel and chunks pattering down
+        d = .9; n = int(d * SR); x = np.zeros(n)
+        for i in range(22):
+            s0 = int((.02 + RNG.random() ** 1.6 * .75) * SR); m = bp(noise(int(.03 * SR)), 1200, 6000) * env_ad(int(.03 * SR), .0005, .01)
+            x[s0:s0 + len(m)] += m[:n - s0] * (.3 + RNG.random() * .7)
+        return x * .3 * g
+    if kind == 'bodyfall':
+        n = int(1.0 * SR)
+        x = kick(85, 38, 1.0, 7) * .9 + lp(noise(n), 700) * env_ad(n, .002, .25) * .5 + bp(noise(n), 1500, 5000) * env_ad(n, .05, .3) * .15
+        return x * .6 * g
+    if kind == 'crowdswell':
+        d = 1.8; t = tt(d); n = len(t)
+        x = bp(noise(n), 300, 2600) * (np.clip(t / .25, 0, 1) * np.exp(-np.maximum(0, t - .35) * 1.6))
+        x += bp(noise(n), 2500, 5000) * np.clip(t / .2, 0, 1) * np.exp(-t * 3) * .3  # whistles / screams
+        return x * .45 * g
+    if kind == 'roll':  # accelerating drum roll into a big hit
+        d = dur or .5; n = int(d * SR); x = np.zeros(n); tpos = 0.0; i = 0
+        while tpos < d:
+            k = tpos / d; s0 = int(tpos * SR); hit = kick(130, 60, .25, 14) * (.35 + .65 * k)
+            x[s0:s0 + len(hit)] += hit[:n - s0]; tpos += lerp_(.11, .035, k); i += 1
+        return x * .55 * g
     raise ValueError(kind)
 
 
@@ -258,7 +310,7 @@ def section(m, d):
     if m == 'story':
         return drone(D2, d, .06) + pad([D3, F3, A3, C4], d, .8, 1, 800, .06) + taiko_pattern(d, .75, [(0, .9), (2, .6)], .35, 90)
     if m == 'arena':
-        return drone(D2, d, .07) + taiko_pattern(d, .3, [(0, 1), (1.5, .6), (2, .9), (3, .6), (3.5, .5)], .42, 105) + pad([D3, A3], d, .3, .5, 600, .05)
+        return drone(D2, d, .07) + taiko_pattern(d, .3, [(0, .8), (2, .6)], .22, 95) + pad([D3, A3], d, .3, .5, 600, .05)
     if m == 'nails':
         t = tt(d); x = drone(D2 / 2, d, .1, 250) * (0.7 + .3 * np.sin(2 * np.pi * 4 * t))
         return x + pad([D3, 155.56], d, .3, .5, 900, .05)  # minor second rub
@@ -310,7 +362,7 @@ def load_vo():
     return np.frombuffer(raw, dtype=np.float32).astype(np.float64)
 
 
-SUSTAINED = {'crowd', 'cheer', 'roar', 'charge', 'drill', 'wind', 'march', 'shiphum', 'hum', 'shine', 'gate'}
+SUSTAINED = {'crowd', 'cheer', 'roar', 'charge', 'drill', 'wind', 'march', 'shiphum', 'hum', 'shine', 'gate', 'crowdswell'}
 
 
 def db(x):
@@ -347,7 +399,10 @@ def main():
 
     # sfx: hits stay on top, sustained beds are ducked with the music
     pans = {'tick': 0, 'chain': -.3, 'clink': .1, 'punch': .25, 'step': .3}
+    gaps = []
     for c in info["cues"]:
+        if c["type"] == 'gap':
+            gaps.append((c["t"], c.get("dur", .2))); continue
         x = sfx(c["type"], c.get("g", 1.0), c.get("dur"))
         place(amb if c["type"] in SUSTAINED else fx, x, c["t"], 1.0, pans.get(c["type"], (RNG.random() - .5) * .3))
 
@@ -364,6 +419,14 @@ def main():
         vo[s:e] += clip[:e - s] * g; vo_active[s:e] = 1
     vo = compress(hp(vo, 70), -22, 3.0)
     vo *= 10 ** ((-18 - db(vo[vo_active > 0])) / 20)
+
+    # pre-impact silence: the bed drops out for a beat before the heaviest blows
+    gap_env = np.ones(n)
+    for (g0, gd) in gaps:
+        a0, a1 = int(g0 * SR), int((g0 + gd) * SR); r = int(.02 * SR)
+        gap_env[a0:a1] = np.minimum(gap_env[a0:a1], .06)
+        gap_env[max(0, a0 - r):a0] = np.minimum(gap_env[max(0, a0 - r):a0], np.linspace(1, .06, min(r, a0)))
+    music *= gap_env[:, None]; amb *= gap_env[:, None]
 
     # sidechain-style ducking from the voice activity (smoothed, with lookahead)
     w = int(.25 * SR)

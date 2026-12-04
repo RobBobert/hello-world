@@ -5,6 +5,15 @@ let SCENES = [], CAPS = [], BOTS = [], CUES = [], IMPACTS = [], MUSIC = [];
 function cue(t, type, g = 1, extra = {}) { CUES.push({ t: +t.toFixed(3), type, g, ...extra }); }
 // o: { zoom, x, y (zoom centre), dir: [dx, dy] shove, frame: true (invert + lines) | 'lines', chroma: px }
 function impact(t, amp, type = 'impact', g = 1, o = {}) { IMPACTS.push({ t, amp, ...o }); if (type) cue(t, type, g); }
+// a hit you can feel: swing, contact, sub, music stab, debris, crowd reaction
+function hitFX(t, p = 1, o = {}) {
+  if (o.swing !== false) cue(t - .11, 'swish', .5 + .5 * p);
+  cue(t, o.metal ? 'metalhit' : 'crack', .6 + .5 * p);
+  cue(t, 'sub', p);
+  if (o.stab) cue(t, 'stab', o.stab);
+  if (p > .75) cue(t + .03, 'debris', p);
+  if (o.crowd) cue(t + .08, 'crowdswell', o.crowd);
+}
 function shakeAt(t) {
   let x = 0, y = 0;
   for (const im of IMPACTS) {
@@ -166,7 +175,7 @@ function buildAll() {
 
   // ================= 3. THE POD =================
   const podFall0 = T.pod + .05, podHit = T.pod + .85;
-  cue(podFall0, 'whoosh', 1.2); impact(podHit, 30, 'boom', 1.3, { zoom: .08, x: 690, y: 1340, chroma: 8, dir: [0, 1] });
+  cue(podFall0, 'whoosh', 1.2); cue(podHit, 'sub', 1.1); cue(podHit + .03, 'debris', 1.2); impact(podHit, 30, 'boom', 1.3, { zoom: .08, x: 690, y: 1340, chroma: 8, dir: [0, 1] });
   const slav = ct('c5') - .1;
   cue(slav, 'chain', .7);
   scene(T.pod, T.sold, (t, lt) => {
@@ -261,12 +270,12 @@ function buildAll() {
   const m2 = hit1 + .72, hit2 = m2 + .36, m3 = hit2 + .62, hit3 = m3 + .52;
   const AST = [[hA, .05], [hB, .05], [hC, .08], [hit1, .1], [hit2, .08], [hit3, .17]];
   cue(T.arena + .1, 'crowd', 1, { dur: T.masters - T.arena });
-  cue(hA - .14, 'whoosh', .5); impact(hA, 8, 'clang', .8, { zoom: .025, x: 560, y: 1140 });
-  cue(hB - .14, 'whoosh', .5); impact(hB, 8, 'clang', .85, { zoom: .025, x: 550, y: 1130 });
-  cue(hC - .18, 'whoosh', .8); impact(hC, 16, 'clang', 1, { zoom: .045, dir: [1, 0], x: 650, y: 1200 }); cue(hC + .05, 'thud', .6);
-  cue(m1, 'whoosh', .9); impact(hit1, 24, 'impact', 1.1, { zoom: .07, dir: [1, 0], x: 740, y: 1170, chroma: 6 }); cue(hit1, 'thud', .9);
-  cue(m2 + .12, 'chainswing', .9); impact(hit2, 18, 'clang', 1, { zoom: .045, x: 760, y: 1200 });
-  cue(m3 + .2, 'whoosh', 1.1); impact(hit3, 36, 'impact', 1.3, { zoom: .13, dir: [1, .35], x: 860, y: 1180, frame: true, chroma: 16 }); cue(hit3 + .01, 'snap', .9); cue(hit3 + .35, 'cheer', 1.1);
+  hitFX(hA, .35, { metal: 1, stab: .45, crowd: .35 }); impact(hA, 8, null, 0, { zoom: .025, x: 560, y: 1140 });
+  hitFX(hB, .4, { metal: 1, stab: .5, crowd: .4 }); impact(hB, 8, null, 0, { zoom: .025, x: 550, y: 1130 });
+  hitFX(hC, .65, { metal: 1, stab: .7, crowd: .6 }); impact(hC, 16, null, 0, { zoom: .045, dir: [1, 0], x: 650, y: 1200 }); 
+  cue(m1, 'whoosh', .8); hitFX(hit1, .9, { stab: .9, crowd: .8 }); impact(hit1, 24, null, 0, { zoom: .07, dir: [1, 0], x: 740, y: 1170, chroma: 6 }); 
+  cue(m2 + .12, 'chainswing', .9); hitFX(hit2, .75, { metal: 1, swing: false, stab: .8, crowd: .7 }); impact(hit2, 18, null, 0, { zoom: .045, x: 760, y: 1200 });
+  cue(m3 + .2, 'whoosh', 1.1); cue(m3 - .02, 'roll', .9, { dur: hit3 - m3 - .2 }); cue(hit3 - .2, 'gap', 1, { dur: .2 }); hitFX(hit3, 1.35, { stab: 1.3, crowd: 1.4 }); cue(hit3 + .55, 'bodyfall', 1); impact(hit3, 36, null, 0, { zoom: .13, dir: [1, .35], x: 860, y: 1180, frame: true, chroma: 16 }); cue(hit3 + .01, 'snap', .9); cue(hit3 + .35, 'cheer', 1.1);
   // gladiator channels (flipped figure: positive rot = leaning back, away from Angron)
   const G_X = [[0, 860], [hA - .32, 875], [hA, 720, E.inQ], [hA + .25, 785, E.outC], [hB - .25, 790], [hB, 700, E.inQ], [hB + .2, 760, E.outC], [hC - .1, 750], [hC + .4, 890, E.outC], [m1 - .22, 885], [m1, 915], [hit1, 760, E.inQ], [hit1 + .45, 870, E.outC], [hit2, 870], [hit2 + .4, 895, E.outC], [m3, 885], [hit3, 880]];
   const G_ROT = [[0, 0], [hA - .32, .08], [hA, -.14, E.inQ], [hA + .25, 0], [hB - .25, .06], [hB, -.14, E.inQ], [hB + .2, 0], [hC - .02, .04], [hC + .12, .24, E.outC], [hC + .4, .04], [m1 - .22, 0], [m1, .16], [m1 + .06, -.2, E.outC], [hit1, -.24], [hit1 + .12, .42, E.outC], [hit1 + .5, .1], [hit2, 0], [hit2 + .1, .3, E.outC], [hit2 + .5, .04]];
@@ -423,7 +432,7 @@ function buildAll() {
   // heartbeat: steady through the pain, racing once the rage takes him
   const beats = []; for (let b = T.pain + .1; b < T.revolt; b += b > rageT ? .4 : .62) beats.push(b);
   beats.forEach(b => cue(b, 'heart', b > rageT ? 1.15 : .8));
-  impact(rageT, 30, 'braam', 1.2, { zoom: .1, x: 540, y: 1000, frame: 'lines', chroma: 12 }); cue(rageT, 'impact', 1);
+  cue(rageT - .25, 'gap', 1, { dur: .25 }); cue(rageT, 'sub', 1.2); impact(rageT, 30, 'braam', 1.2, { zoom: .1, x: 540, y: 1000, frame: 'lines', chroma: 12 }); cue(rageT, 'impact', 1);
   scene(T.pain, T.revolt, (t, lt) => {
     const rage = inv(rageT, rageT + .25, t);
     // lub-dub envelope locked to the heart cues
@@ -468,7 +477,7 @@ function buildAll() {
 
   // ================= 8. REVOLT =================
   const snapT = ct('c14') + .5, freeT = ct('c15') + .1;
-  impact(snapT, 28, 'snap', 1.2, { zoom: .1, x: 540, y: 1150, frame: true, chroma: 10 }); cue(snapT + .02, 'impact', 1);
+  cue(snapT - .22, 'gap', 1, { dur: .22 }); hitFX(snapT, 1.1, { metal: 1, swing: false, stab: 1.1 }); impact(snapT, 28, 'snap', 1.2, { zoom: .1, x: 540, y: 1150, frame: true, chroma: 10 }); cue(snapT + .02, 'impact', 1);
   cue(freeT, 'gate', .8); cue(freeT + .2, 'roar', 1); cue(ct('c13'), 'crowd', .5, { dur: 2.4 });
   scene(T.revolt, T.mount, (t0, lt) => {
     const t = hitStop(t0, [[snapT, .12]]);
@@ -629,7 +638,7 @@ function buildAll() {
 
   // ================= 12. AMONG THE WAR HOUNDS =================
   const off1 = ct('c27') + .1, p1 = off1 + .95, off2 = p1 + .55, p2 = off2 + .55;
-  cue(T.hall + .05, 'shiphum', 1, { dur: T.name - T.hall }); impact(p1, 26, 'punch', 1.2, { zoom: .08, dir: [1, 0], x: 770, y: 1100, frame: true, chroma: 8 }); impact(p2, 26, 'punch', 1.2, { zoom: .08, dir: [-1, 0], x: 310, y: 1100, chroma: 8 });
+  cue(T.hall + .05, 'shiphum', 1, { dur: T.name - T.hall }); hitFX(p1, 1.1, { metal: 1, stab: 1 }); cue(p1 + .7, 'bodyfall', .8); impact(p1, 26, null, 0, { zoom: .08, dir: [1, 0], x: 770, y: 1100, frame: true, chroma: 8 }); hitFX(p2, 1.1, { metal: 1, stab: 1 }); cue(p2 + .7, 'bodyfall', .8); impact(p2, 26, null, 0, { zoom: .08, dir: [-1, 0], x: 310, y: 1100, chroma: 8 });
   cue(off1 + .3, 'step', .6); cue(off2 + .2, 'step', .6);
   scene(T.hall, T.sons, (t0, lt) => {
     const t = hitStop(t0, [[p1, .1], [p2, .1]]);
@@ -693,7 +702,7 @@ function buildAll() {
 
   // ================= 14. A NEW NAME =================
   const slam = T.we + .28;
-  cue(slam - .6, 'riser', 1); impact(slam, 34, 'boom', 1.4, { zoom: .1, x: 540, y: 900, frame: 'lines', chroma: 12 }); cue(slam, 'braam', 1.3);
+  cue(slam - .6, 'riser', 1); cue(slam - .2, 'gap', 1, { dur: .2 }); cue(slam, 'sub', 1.3); cue(slam, 'stab', 1.2); impact(slam, 34, 'boom', 1.4, { zoom: .1, x: 540, y: 900, frame: 'lines', chroma: 12 }); cue(slam, 'braam', 1.3);
   scene(T.name, T.we, (t, lt) => {
     hallBG(t);
     // War Hounds banner
