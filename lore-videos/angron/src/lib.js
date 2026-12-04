@@ -173,6 +173,51 @@ function drawFig(fig, x, y, s, o = {}) {
     ctx.globalCompositeOperation = 'source-atop';
   }
   ctx.restore();
+  if (LIGHT) litPass(fig, x, y, s, o);
+}
+// ---------- dynamic lighting ----------
+// A scene sets LIGHT each frame; every figure drawn with drawFig then gets a soft shadow band on the side away from
+// the light and a rim of light on the side facing it (silhouette minus a shifted copy of itself), plus an optional
+// colour wash. LIGHT = { x, y, col: 'r,g,b' (light), shade: 'r,g,b' (shadow tint), k: shadow, rim, d: band px at s=1,
+//   wash: [rgb, k], minS, pool: { r, a, dark } (scene-level glow + falloff, drawn after the scene) }
+let LIGHT = null, _litC = null;
+function setLight(L) { LIGHT = L; }
+function litPass(fig, x, y, s, o = {}) {
+  const L = LIGHT; if (!L || o.lit === false || s < (L.minS ?? .8) || !fig.geo) return;
+  const a = (o.a ?? 1); if (a <= .02) return;
+  if (!_litC) { _litC = document.createElement('canvas'); _litC.width = W; _litC.height = H; }
+  const main = ctx, c2 = _litC.getContext('2d'), m = main.getTransform(), g = fig.geo;
+  let dx = L.x - x, dy = L.y - (y + (g.bodyTop + g.bh * .2) * s); const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+  const hw = g.hr * 2 + g.armLen + 90, top = g.headY - g.hr * 1.8 - 80, R = Math.max(hw, -top) * s;
+  const pts = o.rot ? [[x - R, y - R], [x + R, y - R], [x - R, y + R], [x + R, y + R]] : [[x - hw * s, y + top * s], [x + hw * s, y + top * s], [x - hw * s, y + 40 * s], [x + hw * s, y + 40 * s]];
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [px, py] of pts) { const X = m.a * px + m.c * py + m.e, Y = m.b * px + m.d * py + m.f; x0 = Math.min(x0, X); y0 = Math.min(y0, Y); x1 = Math.max(x1, X); y1 = Math.max(y1, Y); }
+  x0 = Math.max(0, Math.floor(x0 - 8)); y0 = Math.max(0, Math.floor(y0 - 8)); x1 = Math.min(W, Math.ceil(x1 + 8)); y1 = Math.min(H, Math.ceil(y1 + 8));
+  const bw = x1 - x0, bh = y1 - y0; if (bw < 2 || bh < 2) return;
+  const so = { flip: o.flip, rot: o.rot, a: 1 }, sc = Math.hypot(m.a, m.b);
+  const band = (off, col, op, k, blur) => {
+    if (k <= .01) return;
+    c2.setTransform(1, 0, 0, 1, 0, 0); c2.globalCompositeOperation = 'source-over'; c2.globalAlpha = 1; c2.clearRect(x0, y0, bw, bh);
+    c2.setTransform(m); ctx = c2;
+    drawSil(fig, x, y, s, '#000', so);
+    if (off) { c2.globalCompositeOperation = 'destination-out'; drawSil(fig, x + off[0], y + off[1], s, '#000', so); }
+    ctx = main;
+    c2.setTransform(1, 0, 0, 1, 0, 0); c2.globalCompositeOperation = 'source-in'; c2.fillStyle = `rgb(${col})`; c2.fillRect(x0, y0, bw, bh);
+    main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = clamp(k); main.globalCompositeOperation = op; if (blur) main.filter = `blur(${blur.toFixed(1)}px)`;
+    main.drawImage(_litC, x0, y0, bw, bh, x0, y0, bw, bh); main.restore();
+  };
+  const d = (L.d ?? 18) * 1.45 * s;
+  if (L.wash) band(null, L.wash[0], L.wash[2] || 'multiply', L.wash[1] * a, 0);
+  band([dx * d, dy * d], L.shade || '40,30,70', 'multiply', (L.k ?? .5) * 1.3 * a, 4 * sc);
+  band([-dx * d * .3, -dy * d * .3], L.col, 'screen', (L.rim ?? .5) * 1.25 * a, 1.2 * sc);
+}
+// scene-level light: a glow around the source and a falloff into darkness away from it
+function lightPool(L) {
+  const P = L && L.pool; if (!P) return;
+  ctx.save();
+  if (P.dark) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = rgrad(L.x, L.y, P.r * .25, P.r * 1.7, [[0, '#ffffff'], [.4, '#ffffff'], [1, `rgb(${P.dark})`]]); ctx.fillRect(-300, -300, W + 600, H + 600); }
+  if (P.a) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = rgrad(L.x, L.y, 0, P.r, [[0, `rgba(${L.col},${P.a})`], [1, `rgba(${L.col},0)`]]); ctx.fillRect(-300, -300, W + 600, H + 600); }
+  ctx.restore();
 }
 // squash & stretch around the feet
 function drawFigSS(fig, x, y, s, sx, sy, o = {}) {
