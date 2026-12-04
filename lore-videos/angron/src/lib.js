@@ -143,6 +143,7 @@ function drawFig(fig, x, y, s, o = {}) {
   const { flip = false, rot = 0, outline = OUT, a = 1, tint = null } = o;
   const ow = (o.owPx ?? 5.6 * Math.pow(s, .6)) / s, ink = (o.inkPx ?? 2.9 * Math.pow(s, .6)) / s;
   if (a <= 0.001) return;
+  if (LIGHT && LIGHT.cast) castShadow(fig, x, y, s, o);
   ctx.save(); ctx.globalAlpha *= a;
   ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale(flip ? -s : s, s);
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
@@ -180,12 +181,33 @@ function drawFig(fig, x, y, s, o = {}) {
 // the light and a rim of light on the side facing it (silhouette minus a shifted copy of itself), plus an optional
 // colour wash. LIGHT = { x, y, col: 'r,g,b' (light), shade: 'r,g,b' (shadow tint), k: shadow, rim, d: band px at s=1,
 //   wash: [rgb, k], minS, pool: { r, a, dark } (scene-level glow + falloff, drawn after the scene) }
-let LIGHT = null, _litC = null;
+let LIGHT = null, _litC = null, _litS = null;
 function setLight(L) { LIGHT = L; }
+function litCanvases() {
+  if (!_litC) { _litC = document.createElement('canvas'); _litC.width = W; _litC.height = H; }
+  if (!_litS) { _litS = document.createElement('canvas'); _litS.width = Math.ceil(W / 3) + 2; _litS.height = Math.ceil(H / 3) + 2; }
+}
+// a figure's silhouette, drawn opaque offscreen, softened (shrink + stretch) and laid down at alpha a; place(c) positions it
+function softSil(fig, s, col, a, o, place) {
+  if (a <= .01) return; litCanvases();
+  const main = ctx, c2 = _litC.getContext('2d'), m = main.getTransform();
+  c2.setTransform(1, 0, 0, 1, 0, 0); c2.globalCompositeOperation = 'source-over'; c2.globalAlpha = 1; c2.clearRect(0, 0, W, H);
+  c2.setTransform(m); place(c2); ctx = c2; drawSil(fig, 0, 0, s, col, { flip: o.flip, rot: o.rot, a: 1 }); ctx = main;
+  const c3 = _litS.getContext('2d'); c3.globalCompositeOperation = 'copy'; c3.imageSmoothingEnabled = true; c3.drawImage(_litC, 0, 0, W, H, 0, 0, W / 3, H / 3);
+  main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = clamp(a); main.imageSmoothingEnabled = true; main.drawImage(_litS, 0, 0, W / 3, H / 3, 0, 0, W, H); main.restore();
+}
+// shadow cast on the ground away from the light. LIGHT.cast = { a, flat (>0 falls behind the figure, <0 toward camera), len, gy (ground for airborne figures) }
+function castShadow(fig, x, y, s, o = {}) {
+  const L = LIGHT, C = L && L.cast; if (!C || o.lit === false || o.cast === false || s < (L.minS ?? .8) || !fig.geo || Math.abs(o.rot || 0) > .35) return;
+  const gy = C.gy != null && y < C.gy - 4 ? C.gy : y, air = gy - y;
+  const a = (o.a ?? 1) * (C.a ?? .35) * clamp(1 - air / 600); if (a <= .02) return;
+  const h = Math.max(160, Math.abs(gy - L.y)), skew = clamp((x - L.x) / h, -2, 2) * (C.len ?? 1), flat = C.flat ?? -.28;
+  softSil(fig, s, C.col || '#0a0614', a, o, c => { c.translate(x, gy); c.transform(1, 0, -skew, flat, 0, 0); });
+}
 function litPass(fig, x, y, s, o = {}) {
   const L = LIGHT; if (!L || o.lit === false || s < (L.minS ?? .8) || !fig.geo) return;
   const a = (o.a ?? 1); if (a <= .02) return;
-  if (!_litC) { _litC = document.createElement('canvas'); _litC.width = W; _litC.height = H; }
+  litCanvases();
   const main = ctx, c2 = _litC.getContext('2d'), m = main.getTransform(), g = fig.geo;
   let dx = L.x - x, dy = L.y - (y + (g.bodyTop + g.bh * .2) * s); const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
   const hw = g.hr * 2 + g.armLen + 90, top = g.headY - g.hr * 1.8 - 80, R = Math.max(hw, -top) * s;
@@ -203,13 +225,19 @@ function litPass(fig, x, y, s, o = {}) {
     if (off) { c2.globalCompositeOperation = 'destination-out'; drawSil(fig, x + off[0], y + off[1], s, '#000', so); }
     ctx = main;
     c2.setTransform(1, 0, 0, 1, 0, 0); c2.globalCompositeOperation = 'source-in'; c2.fillStyle = `rgb(${col})`; c2.fillRect(x0, y0, bw, bh);
-    main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = clamp(k); main.globalCompositeOperation = op; if (blur) main.filter = `blur(${blur.toFixed(1)}px)`;
-    main.drawImage(_litC, x0, y0, bw, bh, x0, y0, bw, bh); main.restore();
+    main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = clamp(k); main.globalCompositeOperation = op;
+    if (blur) { // soften cheaply: shrink the mask and stretch it back with bilinear filtering (canvas blur filters are slow here)
+      const q = 3, sx = x0 / q, sy = y0 / q, sw = Math.ceil(bw / q), sh = Math.ceil(bh / q);
+      const c3 = _litS.getContext('2d'); c3.globalCompositeOperation = 'copy'; c3.imageSmoothingEnabled = true;
+      c3.drawImage(_litC, x0, y0, bw, bh, sx, sy, sw, sh);
+      main.imageSmoothingEnabled = true; main.drawImage(_litS, sx, sy, sw, sh, x0, y0, bw, bh);
+    } else main.drawImage(_litC, x0, y0, bw, bh, x0, y0, bw, bh);
+    main.restore();
   };
   const d = (L.d ?? 18) * 1.45 * s;
   if (L.wash) band(null, L.wash[0], L.wash[2] || 'multiply', L.wash[1] * a, 0);
   band([dx * d, dy * d], L.shade || '40,30,70', 'multiply', (L.k ?? .5) * 1.3 * a, 4 * sc);
-  band([-dx * d * .3, -dy * d * .3], L.col, 'screen', (L.rim ?? .5) * 1.25 * a, 1.2 * sc);
+  band([-dx * d * .3, -dy * d * .3], L.col, 'screen', (L.rim ?? .5) * 1.25 * a, 0);
 }
 // scene-level light: a glow around the source and a falloff into darkness away from it
 function lightPool(L) {
@@ -217,6 +245,27 @@ function lightPool(L) {
   ctx.save();
   if (P.dark) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = rgrad(L.x, L.y, P.r * .25, P.r * 1.7, [[0, '#ffffff'], [.4, '#ffffff'], [1, `rgb(${P.dark})`]]); ctx.fillRect(-300, -300, W + 600, H + 600); }
   if (P.a) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = rgrad(L.x, L.y, 0, P.r, [[0, `rgba(${L.col},${P.a})`], [1, `rgba(${L.col},0)`]]); ctx.fillRect(-300, -300, W + 600, H + 600); }
+  ctx.restore();
+}
+// drifting fog: soft blobs along a horizontal band, wrapping around the frame
+function fogBand(y, h, t, col, a, speed = 20, seed = 1, n = 7) {
+  if (a <= 0) return; const r = rng(seed);
+  for (let i = 0; i < n; i++) {
+    const w = 380 + r() * 420, x = ((i / n) * (W + 800) + t * speed * (.6 + r() * .8) + r() * 300) % (W + 800) - 400, yy = y + (r() - .5) * h * .6 + Math.sin(t * .5 + i) * 10;
+    ctx.save(); ctx.translate(x, yy); ctx.scale(1, h / w);
+    ctx.fillStyle = rgrad(0, 0, 0, w / 2, [[0, `rgba(${col},${a * (.6 + .4 * r())})`], [1, `rgba(${col},0)`]]);
+    ctx.beginPath(); ctx.arc(0, 0, w / 2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+}
+// dust motes hanging in a light shaft (inside the polygon given), twinkling and drifting
+function motes(pts, t, n, seed, a = 1, col = '255,240,210') {
+  if (a <= 0) return; const r = rng(seed);
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  ctx.save(); ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.clip();
+  for (let i = 0; i < n; i++) {
+    const x = x0 + ((r() * (x1 - x0) + Math.sin(t * .7 + i) * 30 + t * 8) % (x1 - x0)), y = y0 + ((r() * (y1 - y0) - t * (10 + r() * 20)) % (y1 - y0) + (y1 - y0)) % (y1 - y0);
+    circle(x, y, 2 + r() * 3.5, `rgba(${col},${a * (.35 + .5 * Math.abs(Math.sin(t * (1 + r() * 2) + i)))})`);
+  }
   ctx.restore();
 }
 // squash & stretch around the feet

@@ -188,8 +188,9 @@ function buildAll() {
     line(0, 1152, W, 1152, '#1a0e0c', 5);
     const g = 1400; // ground line for figures
     { const fl = .8 + .2 * Math.sin(t * 13) * Math.sin(t * 7.3);
-      setLight(t >= podHit ? { x: 690, y: 1320, col: '255,150,70', shade: '60,20,50', k: .55, rim: .75 * fl, pool: { r: 750, a: .22 * fl, dark: '110,80,130' } }
-        : { x: 820, y: 900, col: '255,190,140', shade: '60,25,60', k: .45, rim: .45 }); }
+      setLight(t >= podHit ? { x: 690, y: 1320, col: '255,150,70', shade: '60,20,50', k: .55, rim: .75 * fl, pool: { r: 750, a: .22 * fl, dark: '110,80,130' }, cast: { a: .45 * fl, flat: .22 } }
+        : { x: 820, y: 900, col: '255,190,140', shade: '60,25,60', k: .45, rim: .45, cast: { a: .3, flat: -.22 } }); }
+    fogBand(1330, 150, t, '200,110,90', .22, 14, 3);
     // falling pod
     const fk = inv(podFall0, podHit, t);
     const sx = 1100, sy = -150, ex = 690, ey = g - 64;
@@ -233,7 +234,8 @@ function buildAll() {
   scene(T.sold, T.arena, (t, lt) => {
     desertSky('#8a3a1e', '#d97a3c', '#efa055');
     sun(250, 420, 110);
-    setLight({ x: 250, y: 420, col: '255,220,160', shade: '90,40,40', k: .45, rim: .5 });
+    setLight({ x: 250, y: 420, col: '255,220,160', shade: '90,40,40', k: .45, rim: .5, cast: { a: .32, flat: -.26 } });
+    godRays(250, 420, t, .55, '255,220,160', 7, .45, 2000, Math.PI / 2 - .55);
     mesas(1000, '#9a4f2c', 31, 120, '#5a2a18');
     // arena facade
     const fy = 560, fh = 680;
@@ -308,7 +310,10 @@ function buildAll() {
     const excite = .3 + .7 * inv(hit3, hit3 + .3, t) + .3 * inv(ct('c7'), ct('c7') + .4, t);
     arenaBG(t, { excite });
     { const hk = [hA, hB, hC, hit1, hit2, hit3].reduce((m, h) => m + (t0 >= h ? Math.exp(-(t0 - h) * 7) : 0), 0);
-      setLight({ x: 820, y: 380, col: '255,228,180', shade: '90,40,50', k: .42, rim: .45 + .6 * hk, wash: hk > .05 ? ['255,255,255', .3 * hk, 'screen'] : null }); }
+      setLight({ x: 820, y: 380, col: '255,228,180', shade: '90,40,50', k: .42, rim: .45 + .6 * hk, wash: hk > .05 ? ['255,255,255', .3 * hk, 'screen'] : null, cast: { a: .3, flat: -.26, gy: ARG } }); }
+    godRays(820, 380, t, .5, '255,225,170', 7, .4, 2200, Math.PI / 2 + .5);
+    fogBand(1250, 220, t, '240,190,140', .18, 26, 5);
+    motes([[300, 380], [1100, 380], [1100, 1700], [0, 1700]], t, 26, 3, .6);
     const g = ARG, S = AS;
     // ---- gladiator
     let gx = kf(t, G_X) + (t < hA - .32 ? Math.sin(t * 1.7) * 22 : 0), gy = g, grot = kf(t, G_ROT), gsy = kf(t, G_SY);
@@ -378,6 +383,7 @@ function buildAll() {
   scene(T.masters, T.surgery, (t, lt) => {
     arenaBG(t, { excite: .6, far: true });
     setLight({ x: 820, y: 380, col: '255,228,180', shade: '90,40,50', k: .42, rim: .45 });
+    godRays(820, 380, t, .45, '255,225,170', 7, .4, 2200, Math.PI / 2 + .5);
     rect(0, 0, W, H, 'rgba(30,10,20,.35)');
     // canopy
     poly([[60, 540], [1020, 540], [1080, 720], [0, 720]], '#5b2d82', INK, 6);
@@ -406,6 +412,8 @@ function buildAll() {
     // lamp cone
     alpha(.5 + .05 * Math.sin(t * 30), () => poly([[440, 0], [640, 0], [900, 1500], [180, 1500]], 'rgba(255,240,200,.12)'));
     setLight({ x: 540, y: -100, col: '225,255,240', shade: '10,40,40', k: .6, rim: .55 * (.95 + .05 * Math.sin(t * 30)), pool: { r: 1250, a: 0, dark: '120,140,140' } });
+    motes([[440, 0], [640, 0], [900, 1500], [180, 1500]], t, 30, 8, .7, '230,255,240');
+    fogBand(1480, 160, t, '150,190,180', .14, 10, 9);
     rect(420, 0, 240, 40, '#2a3230');
     // slab
     poly([[180, 900], [620, 900], [660, 1640], [140, 1640]], '#4b4f4c', INK, 6);
@@ -470,6 +478,8 @@ function buildAll() {
       veins: rage > 0 ? .8 + .2 * beat : .3 + .25 * beat,
       vein: { grow: veinGrow, phase: lb < 0 ? -1 : dt / .5, t },
     });
+    // underlit: his shadow looms huge on the wall behind him and swells on every heartbeat
+    { const ws = s * (1.22 + .06 * beat + .1 * rage); softSil(fig, ws, '#140002', .45 + .2 * beat + .15 * rage, { rot: jr }, c => c.translate(fx + jx * 3, fy - 30 - 40 * rage)); }
     ctx.save(); ctx.translate(fx, fy); ctx.scale(1, heave); ctx.translate(-fx, -fy);
     drawFig(fig, fx, fy, s, { rot: jr });
     ctx.restore();
@@ -491,7 +501,9 @@ function buildAll() {
   scene(T.revolt, T.mount, (t0, lt) => {
     const t = hitStop(t0, [[snapT, .12]]);
     arenaBG(t, { excite: t > freeT ? .2 : .8, dusk: true, flee: inv(freeT, freeT + 1.4, t) });
-    setLight({ x: 820, y: 380, col: '255,150,110', shade: '70,10,30', k: .5, rim: .55 + (t0 >= snapT ? .8 * Math.exp(-(t0 - snapT) * 6) : 0) });
+    setLight({ x: 820, y: 380, col: '255,150,110', shade: '70,10,30', k: .5, rim: .55 + (t0 >= snapT ? .8 * Math.exp(-(t0 - snapT) * 6) : 0), cast: { a: .32, flat: -.26 } });
+    godRays(820, 380, t, .5, '255,140,100', 7, .4, 2200, Math.PI / 2 + .5);
+    fogBand(1300, 240, t, '200,90,70', .2, 22, 11);
     const g = 1500, S = 2.0;
     const broke = t > snapT;
     // rebels pour in
@@ -532,6 +544,7 @@ function buildAll() {
   cue(T.mount, 'wind', 1, { dur: T.emperor - T.mount + 9.5 });
   scene(T.mount, T.army, (t, lt) => {
     snowBG(t, { cam: lt * 6 });
+    fogBand(1000, 200, t, '200,210,240', .22, 18, 21); fogBand(1250, 220, t, '220,228,248', .2, 30, 22);
     // winding path
     const pathPt = k => [lerp(-60, 1000, k) + Math.sin(k * 7) * 90, lerp(1740, 1060, k) - Math.sin(k * 3.1) * 60];
     ctx.strokeStyle = 'rgba(150,165,200,.6)'; ctx.lineWidth = 26; ctx.beginPath(); for (let i = 0; i <= 60; i++) { const [x, y] = pathPt(i / 60); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
@@ -555,6 +568,7 @@ function buildAll() {
     stars(16, 120, t, { y1: 600 });
     mountainRange(560, '#39426e', 41, 260, '#cfd8ee');
     mountainRange(760, '#262c4f', 42, 200, '#9aa6c8');
+    fogBand(800, 160, t, '120,130,180', .25, 10, 23);
     // valley full of soldiers with torches
     const pan = E.io(inv(T.army, T.family, t)) * 140;
     save(); ctx.translate(0, -pan);
@@ -574,7 +588,8 @@ function buildAll() {
   scene(T.family, T.emperor, (t, lt) => {
     snowBG(t, { night: true, cam: 0 });
     { const ff = .75 + .15 * Math.sin(t * 11) + .1 * Math.sin(t * 23.7);
-      setLight({ x: 150, y: 1560, col: '255,170,80', shade: '20,20,60', k: .55, rim: .8 * ff, pool: { r: 950, a: .2 * ff, dark: '70,70,120' } }); }
+      setLight({ x: 150, y: 1560, col: '255,170,80', shade: '20,20,60', k: .55, rim: .8 * ff, pool: { r: 950, a: .2 * ff, dark: '70,70,120' }, cast: { a: .4 * ff, flat: .2 } }); }
+    fogBand(1250, 200, t, '150,160,200', .16, 12, 13);
     // campfire glow
     const fl = .8 + .2 * Math.sin(t * 14) + .1 * Math.sin(t * 31);
     circle(150, 1560, 300 * fl, 'rgba(255,140,60,.16)');
@@ -597,8 +612,9 @@ function buildAll() {
     nightSnowBG(t);
     const g = 1500, EX = 790;
     const beamA = E.io(inv(gT, gT + .6, t));
-    { const mc = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',');
-      setLight({ x: 790, y: 950, col: mc([170, 195, 255], [255, 225, 140], beamA), shade: '25,28,70', k: .5, rim: .35 + .55 * beamA, pool: { r: 1100, a: .16 * beamA, dark: '70,70,120' } }); }
+    const mc = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',');
+      setLight({ x: 790, y: 950, col: mc([170, 195, 255], [255, 225, 140], beamA), shade: '25,28,70', k: .5, rim: .35 + .55 * beamA, pool: { r: 1100, a: .16 * beamA, dark: '70,70,120' }, cast: { a: .25 + .2 * beamA, flat: -.24, gy: 1500 } });
+    fogBand(1330, 220, t, mc([150, 160, 200], [255, 225, 160], beamA * .7), .14 + .1 * beamA, 12, 17);
     const teleT = ct('c24') + .95; // within the teleport section
     const empGone = t > teleT + .5;
     const beamK = beamA * (t > teleT ? 1 - inv(teleT, teleT + .5, t) : 1);
@@ -675,7 +691,8 @@ function buildAll() {
     const t = hitStop(t0, [[p1, .1], [p2, .1]]);
     hallBG(t);
     { const hk = [p1, p2].reduce((m, h) => m + (t0 >= h ? Math.exp(-(t0 - h) * 7) : 0), 0);
-      setLight({ x: 540, y: 560, col: '160,200,255', shade: '20,25,55', k: .5, rim: .6 + .6 * hk, wash: hk > .05 ? ['255,255,255', .25 * hk, 'screen'] : null }); }
+      setLight({ x: 540, y: 560, col: '160,200,255', shade: '20,25,55', k: .5, rim: .6 + .6 * hk, wash: hk > .05 ? ['255,255,255', .25 * hk, 'screen'] : null, cast: { a: .35, flat: -.3 } }); }
+    hallShafts(t, 1);
     const g = 1500;
     const scared = inv(p1, p1 + .6, t);
     const ring4 = [[300, 1330], [780, 1330], [110, 1360], [970, 1360]];
@@ -717,7 +734,8 @@ function buildAll() {
   cue(ct('c29') + .1, 'braam', .7);
   scene(T.sons, T.name, (t, lt) => {
     hallBG(t, true);
-    setLight({ x: 540, y: 1000, col: '255,60,40', shade: '40,5,15', k: .55, rim: .55, minS: 1.1 });
+    setLight({ x: 540, y: 1000, col: '255,60,40', shade: '40,5,15', k: .55, rim: .55, minS: 1.1, cast: { a: .35, flat: -.3 } });
+    fogBand(1560, 200, t, '150,30,30', .2, 14, 19);
     // looming primarch
     const eyes = .5 + .5 * inv(ct('c29'), ct('c29') + .3, t);
     drawFig(angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: eyes, aR: 15, aL: -15, veins: .6 + .4 * eyes, vein: { phase: (t * 1.8) % 1, t } }), 540 + (noise1(t * 30, 51) - .5) * 8, 1330, 2.8, { a: .95, outline: '#7a2a2a' });
@@ -739,7 +757,8 @@ function buildAll() {
   cue(slam - .6, 'riser', 1); cue(slam - .2, 'gap', 1, { dur: .2 }); cue(slam, 'sub', 1.3); cue(slam, 'stab', 1.2); impact(slam, 34, 'boom', 1.4, { zoom: .1, x: 540, y: 900, frame: 'lines', chroma: 12 }); cue(slam, 'braam', 1.3);
   scene(T.name, T.we, (t, lt) => {
     hallBG(t);
-    setLight({ x: 540, y: 560, col: '160,200,255', shade: '20,25,55', k: .45, rim: .55 });
+    setLight({ x: 540, y: 560, col: '160,200,255', shade: '20,25,55', k: .45, rim: .55, cast: { a: .3, flat: -.3 } });
+    hallShafts(t, .8);
     // War Hounds banner
     const bx = 540, by = 640;
     line(bx - 200, by - 20, bx + 200, by - 20, '#6b5a2a', 12);
@@ -921,11 +940,11 @@ function beam(x, a, t, w = 280, col = '#fff1c4') {
   });
 }
 // soft rays fanning down from a point in the sky, slowly sweeping
-function godRays(x, y, t, a, col = '255,236,180', n = 9, spread = .55, len = 2300) {
+function godRays(x, y, t, a, col = '255,236,180', n = 9, spread = .55, len = 2300, dir = Math.PI / 2) {
   if (a <= 0) return;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < n; i++) {
-    const r = rng(i * 31 + 7), th = Math.PI / 2 + (i / (n - 1) - .5) * spread * 2 + Math.sin(t * .4 + i) * .03, w = .025 + r() * .04;
+    const r = rng(i * 31 + 7), th = dir + (i / (n - 1) - .5) * spread * 2 + Math.sin(t * .4 + i) * .03, w = .025 + r() * .04;
     const fl = .55 + .45 * Math.sin(t * (1.3 + r()) + i * 2.1);
     const g = ctx.createLinearGradient(x, y, x + Math.cos(th) * len, y + Math.sin(th) * len);
     g.addColorStop(0, `rgba(${col},${.32 * a * fl})`); g.addColorStop(.6, `rgba(${col},${.12 * a * fl})`); g.addColorStop(1, `rgba(${col},0)`);
@@ -933,6 +952,18 @@ function godRays(x, y, t, a, col = '255,236,180', n = 9, spread = .55, len = 230
     ctx.fillStyle = g; ctx.fill();
   }
   ctx.restore();
+}
+// cold light falling from the hall window onto the deck, with dust in it
+function hallShafts(t, a) {
+  const pts = [[300, 520], [780, 520], [1060, 1700], [80, 1700]];
+  alpha(a, () => {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createLinearGradient(0, 520, 0, 1700); g.addColorStop(0, 'rgba(150,190,255,.16)'); g.addColorStop(1, 'rgba(150,190,255,0)');
+    poly(pts, g);
+    for (let i = 0; i < 4; i++) { const x0 = 330 + i * 125, w = 40 + 20 * Math.sin(t * .6 + i); poly([[x0, 520], [x0 + w, 520], [x0 + w + (x0 - 540) * 1.1 + 60, 1700], [x0 + (x0 - 540) * 1.1, 1700]], `rgba(170,210,255,${.06 + .03 * Math.sin(t * 1.3 + i * 2)})`); }
+    ctx.restore();
+    motes(pts, t, 28, 31, .55, '200,225,255');
+  });
 }
 function hallBG(t, dark) {
   rect(0, 0, W, H, vgrad(0, H, [[0, '#121722'], [1, '#222a37']]));
