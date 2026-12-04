@@ -4,7 +4,9 @@ A 9:16 Warhammer 40k lore short in the same style as the Sanguinius short: a dis
 map, a legion slider that lands on **XII · Angron / World Eaters**, then his backstory from Nuceria to the
 naming of the World Eaters. It runs 92.9 s at 1080x1920, 30 fps.
 
-Final video: `angron_lore_short_v2.mp4` (v1 is in git history as `angron_lore_short.mp4`)
+Final video: `angron_lore_short_v12.mp4`. Earlier versions are in git history: v1 as `angron_lore_short.mp4`, v2 as
+`angron_lore_short_v2.mp4`. v3 to v11 were never committed as video, but each one rebuilds from its commit (see the
+Changelog).
 
 ## Rebuild
 
@@ -14,8 +16,13 @@ python3 build_timeline.py                                          # VO sentence
 NODE_PATH=/opt/node-tools/node_modules node render.js --cues-only  # export SFX cues + music sections
 python3 audio.py                                                   # score + SFX + VO mix -> build/mix.wav
 NODE_PATH=/opt/node-tools/node_modules node render.js --workers 4  # frames -> build/video_silent.mp4
-ffmpeg -i build/video_silent.mp4 -i build/mix.wav -c:v copy -c:a aac -b:a 192k -shortest angron_lore_short_v2.mp4
+ffmpeg -i build/video_silent.mp4 -i build/mix.wav -c:v libx264 -preset slow -crf 22 -tune film -pix_fmt yuv420p \
+  -c:a aac -b:a 192k -shortest -movflags +faststart angron_lore_short_v12.mp4
 ```
+
+`./make_version.sh v12 55.8 8` runs all of that in one go: audio and video in parallel, then the mux and an 8-second
+preview clip from 55.8 s. The output goes to `build/versions/` and is not committed. A full render takes about
+5 minutes with 4 workers. The lighting, glow and bloom passes are most of that.
 
 Preview single frames with `node render.js --stills 3,12.5,40` (written to `build/stills/`).
 
@@ -31,7 +38,8 @@ Requirements: Node with Playwright and Chromium, ffmpeg, Python 3 with numpy and
 | `src/lib.js` | Canvas helpers, the sticker-style character rig (blue outline, ink lines) and all characters, props and legion glyphs |
 | `src/scenes.js` | Every scene, the captions, and the SFX and music cue lists |
 | `render.js` / `src/render.html` | Deterministic frame renderer: headless Chromium draws each frame and pipes it to ffmpeg |
-| `audio.py` | Procedural score and sound design, VO leveling and compression, ducking, then loudness-normalised to -14 LUFS |
+| `audio.py` | Procedural score and sound design, VO leveling and compression, ducking, bus glue, then two-pass loudness normalisation to -14 LUFS / -1 dBTP |
+| `make_version.sh` | Builds one numbered version plus a preview clip into `build/versions/` |
 
 The score and the sound effects are synthesised in `audio.py`, so there is no licensed music. The fonts (Oswald,
 Cinzel, Anton) are SIL Open Font License. The avatar and @AVANZO.TV handle on the end card are taken from the
@@ -67,3 +75,37 @@ position on the galaxy map is stylised.
   which speeds up from 0.62 s to 0.40 s once the rage takes him. "EXCEPT RAGE." shakes too. The veins and
   tremor carry into the chain break (he shakes harder until the chains snap), the refusal, the War Hounds
   hall and the sons scene.
+
+v3 to v12 are cumulative. Each builds on the one before. Tags could not be pushed, so the commit for each
+version is listed instead. Check out the commit and run `./make_version.sh vN` to rebuild that version.
+
+- **v3** (`43e8ddb`): Fight choreography. Keyframed poses with hit-stop (the animation freezes for a few frames
+  on contact, then catches up). Anticipation, swing, follow-through and recovery on every blow. Swing trails,
+  squash and stretch, afterimages on Angron's leap. The arena fight is re-blocked into three readable exchanges
+  (charge, chain whip, axe). The hall backhands and the chain break are rebuilt the same way.
+- **v4** (`2179039`): Impact effects. Impact bursts, ground cracks, debris, dust rings and blood. One-frame
+  inverted impact frames, radial speed lines, zoom kicks, a camera shove in the direction of the hit, and an
+  RGB split on the heaviest blows.
+- **v5** (`eba62b2`): Fight audio. Layered hits: swish, crack or metal clang, sub thump, music stab, debris and
+  a crowd swell. A short silence just before each big hit, a drum roll into the axe, and body falls. The arena
+  music bed is thinned so the hits land.
+- **v6** (`7177012`): Emperor redesign. A taller figure with tiered pauldrons, gorget, breastplate, aquila,
+  flared tabard, rippling cape, long hair and a laurel wreath. Rotating halo, gold aura, god-rays on the
+  descent, a landing shockwave, and psychic lightning when he takes Angron.
+- **v7** (`fa695ca`): Dynamic lighting. Each scene has a light source (sun, pod fire, surgical lamp, red rage
+  underlight, campfire flicker, the Emperor's beam, the ship's window). Every figure gets a soft shadow band
+  away from the light and a rim light toward it. Hits flash the fighters.
+- **v8** (`a8b5666`): Cast shadows, light shafts, fog. Shadows on the ground away from the light. Sun and
+  window shafts with dust motes, and fog layers. In the rage scene his underlit shadow looms on the wall and
+  swells with each heartbeat.
+- **v9** (`e603bf3`): Textures. Sand, stone, snow sparkle, riveted metal hull panels, halftone dots in figure
+  shadows, a paper texture over the frame and light film grain.
+- **v10** (`639e661`): Rage, second pass. A red aura pulsing with his heartbeat. A roar when the chains snap
+  and on each kill, with red afterimages. Red light off Angron onto the marines and a throbbing red vignette.
+  A synthesised growl, tinnitus and a sub drone under the Nails' pain.
+- **v11** (`d04aa86`): Secondary motion. Breathing and blinking on every figure, a slow camera push-in with
+  handheld drift, and a light leak on every cut.
+- **v12**: Final grade and master. Selective bloom (only real highlights: gold, fire, beams, glowing eyes). A
+  touch more contrast and saturation with warm mids. Audio master: a wider score, bus glue compression, sub
+  cleanup and air, and two-pass linear loudness to -14 LUFS / -1 dBTP with no pumping. The final encode is
+  CRF 22 (about 57 MB).

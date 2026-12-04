@@ -472,7 +472,16 @@ def main():
     vo_st += np.stack([signal.fftconvolve(vo, ir[:, 0])[:n], signal.fftconvolve(vo, ir[:, 1])[:n]], 1) * .06
 
     music *= .5; fx *= .42
+    # master: widen the score a touch (mid/side), sum, then glue the bus with a slow stereo-linked compressor
+    mid, side = (music[:, 0] + music[:, 1]) / 2, (music[:, 0] - music[:, 1]) / 2
+    music = np.stack([mid + side * 1.3, mid - side * 1.3], 1)
     mix = music + fx + vo_st
+    mono = mix.mean(1)
+    glue = compress(mono, -20, 1.8, .02, .3) / np.where(np.abs(mono) < 1e-9, 1e-9, mono)
+    glue = np.clip(np.nan_to_num(glue, nan=1.0), 0, 1)
+    glue = signal.lfilter([1 - np.exp(-1 / (.01 * SR))], [1, -np.exp(-1 / (.01 * SR))], glue)  # smooth the gain curve
+    mix *= glue[:, None]
+    mix = hp(mix.T, 28).T + hp(mix.T, 9000).T * .19  # clear sub rumble, a little air on top
     if os.environ.get('STEMS'):
         np.savez(ROOT / 'build/stems.npz', music=music, fx=fx, vo=vo_st)
     mix = np.tanh(mix * 1.3) / 1.3
@@ -484,8 +493,14 @@ def main():
     import wave
     with wave.open(str(tmp), 'wb') as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(raw.tobytes())
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(tmp), "-af", "loudnorm=I=-14:TP=-1.0:LRA=11",
-                    "-ar", str(SR), str(ROOT / "build/mix.wav")], check=True)
+    # two-pass loudness: measure, then normalise linearly (no pumping) to -14 LUFS with a -1 dBTP ceiling
+    import json as _json
+    meas = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(tmp), "-af", "loudnorm=I=-14:TP=-1.0:LRA=11:print_format=json", "-f", "null", "-"],
+                          capture_output=True, text=True).stderr
+    m = _json.loads(meas[meas.rindex('{'):meas.rindex('}') + 1])
+    af = (f"loudnorm=I=-14:TP=-1.0:LRA=11:linear=true:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
+          f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(tmp), "-af", af, "-ar", str(SR), str(ROOT / "build/mix.wav")], check=True)
     tmp.unlink()
     print("wrote build/mix.wav", round(dur, 2), "s")
 

@@ -325,6 +325,27 @@ function texFill(name, x, y, w, h, a = 1, op = 'source-over', scale = 1) {
   ctx.fillStyle = T.pat; if (w == null) ctx.fill(); else ctx.fillRect(x, y, w, h);
   ctx.restore();
 }
+// bloom: shrink the frame, raise it to the 8th power so only the bright parts survive, then lay two soft levels back with screen
+function bloom(a = .35) {
+  const q = 8, sc = shrinkCanvas(q), c = sc.getContext('2d'), w = W / q, h = H / q;
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.imageSmoothingEnabled = true;
+  c.globalCompositeOperation = 'copy'; c.drawImage(ctx.canvas, 0, 0, W, H, 0, 0, w, h);
+  c.globalCompositeOperation = 'multiply'; for (let i = 0; i < 3; i++) c.drawImage(sc, 0, 0, w, h, 0, 0, w, h); // x^8: only real highlights (gold, fire, beams, glowing eyes) bloom
+  c.restore();
+  const q2 = 24, s2 = shrinkCanvas(q2), c2 = s2.getContext('2d');
+  c2.globalCompositeOperation = 'copy'; c2.imageSmoothingEnabled = true; c2.drawImage(sc, 0, 0, w, h, 0, 0, W / q2, H / q2);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'screen'; ctx.imageSmoothingEnabled = true;
+  ctx.globalAlpha = a; ctx.drawImage(sc, 0, 0, w, h, 0, 0, W, H);
+  ctx.globalAlpha = a * .9; ctx.drawImage(s2, 0, 0, W / q2, H / q2, 0, 0, W, H);
+  ctx.restore();
+}
+// final grade: a touch more contrast and saturation, warm mids
+function grade(o = {}) {
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.filter = `contrast(${o.contrast ?? 1.06}) saturate(${o.sat ?? 1.08})`; ctx.globalCompositeOperation = 'copy'; ctx.drawImage(ctx.canvas, 0, 0);
+  ctx.filter = 'none'; ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = o.tint || 'rgba(255,170,110,.10)'; ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
 // whole-frame finish: paper texture and animated film grain (screen space)
 function filmFinish(t, o = {}) {
   texLib(); const fi = Math.floor(Math.round(t * 30) / 2); // grain changes every other frame (12-15 fps grain reads as film and halves the bitrate cost)

@@ -1089,6 +1089,8 @@ function renderFrame(t) {
   LIGHT = null;
   if (s.dust) dust(t, 3, s.dust[1], s.dust[0], .45);
   ctx.restore();
+  bloom(s.bloom ?? .32);
+  grade(s.grade || {});
   postFX(t);
   if (!s.noVig) vignette(s.vig ?? .5);
   rageVignette(t);
