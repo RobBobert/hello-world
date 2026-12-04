@@ -31,6 +31,26 @@ const noise1 = (x, seed = 0) => { // smooth value noise
   const u = f * f * (3 - 2 * f); return lerp(h(i), h(i + 1), u);
 };
 
+// keyframed channel: keys = [[time, value, easeInto?], ...] sorted by time
+function kf(t, keys) {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) {
+    const [t1, v1, e = E.io] = keys[i];
+    if (t <= t1) { const [t0, v0] = keys[i - 1]; return lerp(v0, v1, e(inv(t0, t1, t))); }
+  }
+  return keys[keys.length - 1][1];
+}
+// hit-stop: animation freezes for d seconds at each hit, then catches up over `cu` seconds (stays in sync)
+function hitStop(t, stops, cu = .22) {
+  let lost = 0;
+  for (const [h, d] of stops) {
+    if (t < h) continue;
+    if (t < h + d) lost += t - h;
+    else if (t < h + d + cu) lost += d * (1 - (t - h - d) / cu);
+  }
+  return t - lost;
+}
+
 // ---------- timeline ----------
 let TL = null; const CL = {};
 function initTimeline(tl) { TL = tl; for (const c of tl.clips) CL[c.id] = c; }
@@ -154,6 +174,50 @@ function drawFig(fig, x, y, s, o = {}) {
   }
   ctx.restore();
 }
+// squash & stretch around the feet
+function drawFigSS(fig, x, y, s, sx, sy, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(sx, sy); drawFig(fig, 0, 0, s, o); ctx.restore();
+}
+// world position of a shoulder and the screen angle of that arm (for trails and contact points)
+function armWorld(fig, x, y, s, side, a, o = {}) {
+  const g = fig.geo, fl = o.flip ? -1 : 1, r = o.rot || 0, sy = o.sy || 1;
+  const lx = side * g.sx * s * fl, ly = g.sy * s * sy;
+  const sxw = x + lx * Math.cos(r) - ly * Math.sin(r), syw = y + lx * Math.sin(r) + ly * Math.cos(r);
+  const th = Math.atan2(Math.cos(a * D2R), Math.sin(a * D2R) * fl) + r;
+  return { x: sxw, y: syw, th };
+}
+// translucent fan swept by a weapon between two screen angles (brightest at the leading edge)
+function swingTrail(cx, cy, r0, r1, th0, th1, rgb = '255,236,220', a = .55) {
+  if (Math.abs(th1 - th0) < .05 || a <= 0) return;
+  const n = 12;
+  for (let i = 0; i < n; i++) {
+    const t0 = lerp(th0, th1, i / n), t1 = lerp(th0, th1, (i + 1) / n), k = (i + 1) / n;
+    ctx.beginPath(); ctx.arc(cx, cy, r1, t0, t1, th1 < th0); ctx.arc(cx, cy, r0 + (r1 - r0) * .35 * (1 - k), t1, t0, th1 >= th0); ctx.closePath();
+    ctx.fillStyle = `rgba(${rgb},${a * k * k})`; ctx.fill();
+  }
+  ctx.beginPath(); ctx.arc(cx, cy, r1, lerp(th0, th1, .5), th1, th1 < th0); ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = 5; ctx.stroke();
+}
+// streaks behind a fast-moving body (dir = direction of travel)
+function speedLines(x, y, dir, h, k, seed, n = 9, col = '255,245,230') {
+  if (k <= 0) return;
+  const r = rng(seed);
+  for (let i = 0; i < n; i++) {
+    const yy = y - r() * h, len = 120 + r() * 260, off = 40 + r() * 80;
+    line(x - dir * off, yy, x - dir * (off + len * k), yy, `rgba(${col},${.55 * k})`, 3 + r() * 5);
+  }
+}
+// dust kicked up by a skid: puffs emitted at the feet between te0..te1 (xAt gives x at a time)
+function skidDust(t, te0, te1, xAt, gy, seed) {
+  if (t < te0) return;
+  const r = rng(seed);
+  for (let te = te0; te <= Math.min(t, te1); te += .045) {
+    const age = t - te; if (age > .8) continue;
+    const q = age / .8, x = xAt(te) + (r() - .5) * 30;
+    circle(x + (r() - .2) * 60 * q, gy - 10 - q * 70 - r() * 20, 18 + q * 55, `rgba(235,205,170,${.5 * (1 - q)})`);
+  }
+  const x0 = xAt(te0), x1 = xAt(Math.min(t, te1));
+  alpha(1 - inv(te1 + .6, te1 + 2, t), () => { line(x0, gy + 4, x1, gy + 4, 'rgba(90,45,25,.45)', 9); line(x0, gy + 14, x1, gy + 14, 'rgba(90,45,25,.3)', 5); });
+}
 // silhouette-only draw (single colour) for crowds and far figures
 function drawSil(fig, x, y, s, color, o = {}) {
   const { flip = false, a = 1, rot = 0 } = o;
@@ -259,6 +323,12 @@ function face(f, x, y, r, o) {
   else if (mouth === 'flat') f.d(x - r * .13, my, x + r * .13, my, INK, 4);
   else if (mouth === 'small') f.d(x - r * .05, my, x + r * .05, my, INK, 3.5);
   else if (mouth === 'open') f.e(x, my + 2, r * .12, r * .1, '#4a1712', { noOut: true, inkW: 3 });
+  else if (mouth === 'roar') { // wide open, teeth top and bottom
+    const mw = r * .3, mh = r * .36, top = my - mh * .35;
+    f.rr(x - mw, top, mw * 2, mh, mw * .6, '#4a1712', { noOut: true, inkW: 3.4 });
+    f.e(x, top + mh * .78, mw * .55, mh * .18, '#b8323a', { noOut: true, noInk: true });
+    for (let i = 0; i < 5; i++) { const tx = x - mw * .7 + i * mw * .35; f.p([[tx - 6, top + 4], [tx + 6, top + 4], [tx, top + 16]], '#f4efe6', { noOut: true, inkW: 1.5 }); f.p([[tx - 6, top + mh - 4], [tx + 6, top + mh - 4], [tx, top + mh - 15]], '#f4efe6', { noOut: true, inkW: 1.5 }); }
+  }
   else if (mouth === 'grit' || mouth === 'snarl') {
     const mw = mouth === 'snarl' ? r * .3 : r * .22, mh = mouth === 'snarl' ? r * .2 : r * .12;
     f.rr(x - mw, my - mh / 2, mw * 2, mh, 5, '#f4efe6', { noOut: true, inkW: 3.2 });

@@ -232,52 +232,104 @@ function buildAll() {
   }, { vig: .5, dust: ['255,225,190', 40] });
 
   // ================= 5. THE ARENA =================
-  const m1 = ce('c8') - .85, m2 = m1 + 1.0, m3 = m2 + 1.05;
-  const hit2 = m2 + .3, hit3 = m3 + .42;
+  // Tempo of a real exchange: parry, parry, counter, the charge met with a fist, the chain, the axe.
+  const hA = wt('c7', 'blood') + .07, hB = hA + .42, hC = hB + .45;
+  const m1 = wt('c8', 'gave') + .18, hit1 = wt('c8', 'rivers') + .03;
+  const m2 = hit1 + .72, hit2 = m2 + .36, m3 = hit2 + .62, hit3 = m3 + .52;
+  const AST = [[hA, .05], [hB, .05], [hC, .08], [hit1, .1], [hit2, .08], [hit3, .17]];
   cue(T.arena + .1, 'crowd', 1, { dur: T.masters - T.arena });
-  cue(m1, 'whoosh', .7); cue(m1 + .45, 'thud', .7);
-  cue(m2, 'chainswing', .9); impact(hit2, 18, 'clang', 1);
-  cue(m3, 'whoosh', 1); impact(hit3, 30, 'impact', 1.2); cue(hit3 + .35, 'cheer', 1);
-  scene(T.arena, T.masters, (t, lt) => {
+  cue(hA - .14, 'whoosh', .5); impact(hA, 8, 'clang', .8);
+  cue(hB - .14, 'whoosh', .5); impact(hB, 8, 'clang', .85);
+  cue(hC - .18, 'whoosh', .8); impact(hC, 16, 'clang', 1); cue(hC + .05, 'thud', .6);
+  cue(m1, 'whoosh', .9); impact(hit1, 24, 'impact', 1.1); cue(hit1, 'thud', .9);
+  cue(m2 + .12, 'chainswing', .9); impact(hit2, 18, 'clang', 1);
+  cue(m3 + .2, 'whoosh', 1.1); impact(hit3, 34, 'impact', 1.3); cue(hit3 + .01, 'snap', .9); cue(hit3 + .35, 'cheer', 1.1);
+  // gladiator channels (flipped figure: positive rot = leaning back, away from Angron)
+  const G_X = [[0, 860], [hA - .32, 875], [hA, 720, E.inQ], [hA + .25, 785, E.outC], [hB - .25, 790], [hB, 700, E.inQ], [hB + .2, 760, E.outC], [hC - .1, 750], [hC + .4, 890, E.outC], [m1 - .22, 885], [m1, 915], [hit1, 760, E.inQ], [hit1 + .45, 870, E.outC], [hit2, 870], [hit2 + .4, 895, E.outC], [m3, 885], [hit3, 880]];
+  const G_ROT = [[0, 0], [hA - .32, .08], [hA, -.14, E.inQ], [hA + .25, 0], [hB - .25, .06], [hB, -.14, E.inQ], [hB + .2, 0], [hC - .02, .04], [hC + .12, .24, E.outC], [hC + .4, .04], [m1 - .22, 0], [m1, .16], [m1 + .06, -.2, E.outC], [hit1, -.24], [hit1 + .12, .42, E.outC], [hit1 + .5, .1], [hit2, 0], [hit2 + .1, .3, E.outC], [hit2 + .5, .04]];
+  const G_SY = [[0, 1], [m1 - .22, 1], [m1, .92], [m1 + .08, 1.04], [hit1, 1]];
+  const G_AR = [[0, 70], [hA - .32, 40], [hA, 92, E.inQ], [hA + .25, 125, E.outC], [hB - .25, 45], [hB, 92, E.inQ], [hB + .2, 115, E.outC], [hC - .1, 60], [m1 - .22, 50], [m1, 38], [hit1 - .1, 92], [hit1 + .2, 135, E.outC], [m2, 80], [m3, 80], [m3 + .25, 150, E.outC]];
+  const G_SP = [[0, 100], [hA - .32, 110], [hA, 90, E.inQ], [hA + .25, 150, E.outC], [hB - .25, 110], [hB, 90, E.inQ], [hB + .2, 145, E.outC], [hC - .1, 100], [m1, 100], [hit1 - .1, 90], [hit1 + .2, 160, E.outC], [m2, 100], [m3, 100], [m3 + .25, 78, E.outC]];
+  const G_AL = [[0, -25], [hC - .2, -25], [hC - .05, 70, E.outC], [hC + .4, 40], [m1, -20], [hit1, -30], [hit1 + .2, -70, E.outC], [m2, 35], [hit2, 35]];
+  // Angron channels (positive rot = leaning into the blow)
+  const A_X = [[0, 230], [hA - .4, 300], [hA, 318], [hB, 330], [hC - .15, 330], [hC, 425, E.inQ], [hC + .3, 395, E.outC], [m1, 380], [hit1 - .13, 370], [hit1, 420, E.inQ], [hit1 + .3, 405], [m2 - .1, 340], [m2, 330], [hit2, 350], [m3, 340], [m3 + .22, 330], [hit3, 530, E.io]];
+  const A_ROT = [[0, .06], [hA - .1, .06], [hA, -.05], [hA + .2, .04], [hB, -.05], [hB + .2, .04], [hC - .2, -.08], [hC, .2, E.inQ], [hC + .3, .06], [hit1 - .13, -.08], [hit1, .22, E.inQ], [hit1 + .3, .06], [m2 + .2, -.14], [hit2, .12, E.inQ], [hit2 + .3, .04], [m3 + .22, .12], [hit3 - .1, .1], [hit3, .3, E.inQ], [hit3 + .35, .05]];
+  const A_AR = [[0, 25], [hA - .12, 25], [hA, 125, E.outQ], [hA + .2, 60], [hB - .12, 60], [hB, 130, E.outQ], [hB + .2, 70], [hC - .22, 155, E.outC], [hC, 70, E.inQ], [hC + .3, 40], [m1, 30], [hit1 - .13, -45, E.outC], [hit1, 100, E.inQ], [hit1 + .3, 50], [m2, 30], [hit2 + .3, 30], [m3, 40], [m3 + .22, 178, E.outC], [hit3 - .09, 178], [hit3, 95, E.inQ], [hit3 + .15, 60, E.outC], [hit3 + .45, 60], [hit3 + .6, 168, E.back]];
+  const A_AL = [[0, -20], [m2, -20], [m2 + .2, -110, E.outC], [hit2, 95, E.inQ], [hit2 + .3, 30], [m3, -20], [m3 + .22, -40], [m3 + .4, -70], [hit3, -35], [hit3 + .45, -30], [hit3 + .6, -168, E.back]];
+  const A_SY = [[0, 1], [m3, 1], [m3 + .2, .84, E.outC], [m3 + .3, 1.12, E.outC], [hit3 - .1, 1], [hit3, .86, E.inQ], [hit3 + .3, 1, E.back]];
+  const ARG = 1480, AS = 1.9;
+  const angronPose = (ta) => {
+    const lk = inv(m3 + .24, hit3, ta), x = kf(ta, A_X), y = ARG - Math.sin(lk * Math.PI) * 280 * (lk < 1 ? 1 : 0);
+    const sy = kf(ta, A_SY), rot = kf(ta, A_ROT), aR = kf(ta, A_AR), aL = kf(ta, A_AL);
+    const roar = ta > hit3 + .45;
+    const mood = ta > hC - .25 ? 'rage' : 'angry';
+    const fig = angronFig({ age: 'adult', mood, mouth: roar ? 'roar' : undefined, shackles: true, aR, aL, step: ta < hA - .4 ? Math.sin(ta * 6) * .5 : 0,
+      itemR: { fn: (f, hx, hy, a, gg) => propAxe(f, hx, hy, a, gg, { tilt: 0, len: 110 }) } });
+    return { fig, x, y, sy, sx: 1 / Math.sqrt(sy), rot, aR, aL, lk };
+  };
+  scene(T.arena, T.masters, (t0, lt) => {
+    const ta = hitStop(t0, AST), t = ta;
     const excite = .3 + .7 * inv(hit3, hit3 + .3, t) + .3 * inv(ct('c7'), ct('c7') + .4, t);
     arenaBG(t, { excite });
-    const g = 1480, S = 1.9;
-    // gladiator
-    let gx = 840, gy = g, grot = 0, helmFly = 0;
-    gx = lerp(840, 660, E.inQ(inv(m1, m1 + .45, t))); gx = lerp(gx, 700, inv(m1 + .45, m2, t));
-    const kb = inv(hit3, hit3 + .5, t); if (kb > 0) { gx = lerp(700, 980, E.outC(kb)); grot = E.outC(kb) * 1.45; gy = g - Math.sin(kb * Math.PI) * 140; helmFly = kb; }
-    const shieldOff = t > hit2;
-    const glad = gladiatorFig({ helmOff: helmFly > 0, mood: kb > 0 ? 'pain' : 'angry', aL: shieldOff ? -40 : -25, aR: t < m1 ? 25 + Math.sin(t * 5) * 6 : 70,
+    const g = ARG, S = AS;
+    // ---- gladiator
+    let gx = kf(t, G_X) + (t < hA - .32 ? Math.sin(t * 1.7) * 22 : 0), gy = g, grot = kf(t, G_ROT), gsy = kf(t, G_SY);
+    const kb = inv(hit3, hit3 + .55, t), helmFly = kb;
+    if (kb > 0) { gx = lerp(850, 1030, E.outC(kb)); grot = E.outC(kb) * 1.5; gy = g - Math.sin(kb * Math.PI) * 150; }
+    const shieldOff = t > hit2, spearSnapped = t > hit3;
+    const gmood = kb > 0 || (t > hit1 && t < hit1 + .5) ? 'pain' : 'angry';
+    const gar = kf(t, G_AR), gsp = kf(t, G_SP), gal = shieldOff ? -40 : kf(t, G_AL);
+    const glad = gladiatorFig({ helmOff: helmFly > 0, mood: gmood, aL: gal, aR: gar, lookY: t > m3 && t < hit3 ? -1 : 0,
       itemL: shieldOff ? null : { fn: (f, hx, hy) => { f.c(hx - 14, hy - 14, 50, '#b8873a'); f.c(hx - 14, hy - 14, 30, null, { noOut: true, inkColor: '#7a5622', inkW: 5 }); f.c(hx - 14, hy - 14, 10, '#e0c070'); } },
-      itemR: { fn: (f, hx, hy, a, gg) => propSpear(f, hx, hy, a, gg, { abs: t < m1 ? 175 : -90, len: 220, up: .6 }) } });
+      itemR: spearSnapped ? null : { fn: (f, hx, hy, a, gg) => propSpear(f, hx, hy, a, gg, { abs: gsp, len: 220, up: t > m3 ? .5 : .6 }) } });
+    // skids: knocked back across the sand
+    skidDust(t, hC, hC + .4, tt => kf(tt, G_X), g, 71);
+    skidDust(t, hit1 + .02, hit1 + .45, tt => kf(tt, G_X), g, 72);
+    skidDust(t, hit2 + .02, hit2 + .4, tt => kf(tt, G_X), g, 73);
+    // the charge: speed lines behind him
+    speedLines(gx + 60, g - 40, -1, 300, inv(m1, m1 + .08, t) * (1 - inv(hit1 - .02, hit1, t)), 75);
     groundShadow(gx, g, 130);
-    drawFig(glad, gx, gy, S, { flip: true, rot: grot });
+    drawFigSS(glad, gx, gy, S, 1 / Math.sqrt(gsy), gsy, { flip: true, rot: grot });
     if (helmFly > 0) withT(gx + helmFly * 300, gy - 350 - Math.sin(helmFly * Math.PI) * 320 + helmFly * helmFly * 650, S, helmFly * 9, () => { circle(0, 0, 58, '#b8873a', INK, 4); });
-    if (shieldOff) { const q = inv(hit2, hit2 + .9, t); withT(lerp(gx - 120, 1200, q), g - 300 - Math.sin(q * Math.PI) * 560, S * .95, q * 14, () => { circle(0, 0, 50, '#b8873a', INK, 4); circle(0, 0, 30, null, '#7a5622', 5); }); }
-    // Angron
-    let ax = 280, ay = g, aR = 20, aL = -20, mood = 'angry';
-    const jump = inv(m3, hit3, t);
-    if (t > m1 && t < m2) { aR = 60; aL = -60; }
-    if (t > m2 && t < m3) { const q = inv(m2, hit2, t); aR = lerp(-60, 120, E.outC(q)); }
-    if (jump > 0 && jump < 1) { ax = lerp(280, 440, jump); ay = g - Math.sin(jump * Math.PI) * 260; aR = lerp(175, 120, jump); mood = 'rage'; }
-    if (t >= hit3) { ax = 440; aR = t > hit3 + .5 ? lerp(120, 172, E.back(inv(hit3 + .5, hit3 + .8, t))) : 95; aL = -30; mood = 'rage'; }
-    const axe = { fn: (f, hx, hy, a, gg) => propAxe(f, hx, hy, a, gg, { tilt: 0, len: 110 }) };
-    const fig = angronFig({ age: 'adult', mood, shackles: true, aR, aL, itemR: axe, step: t < m1 ? Math.sin(t * 3) * .2 : 0 });
-    groundShadow(ax, g, 145 * (1 - Math.sin(jump * Math.PI) * .4));
-    drawFig(fig, ax, ay, S);
-    // chain lash on m2
-    if (t > m2 && t < hit2 + .25) {
-      const q = inv(m2, hit2, t), hx = ax + fig.geo.handR[0] * S, hy = ay + fig.geo.handR[1] * S;
-      const tx2 = lerp(hx + 40, gx - 120, E.outC(q)), ty2 = lerp(hy - 180, g - 300, E.outC(q));
-      ctx.save(); for (let i = 0; i <= 14; i++) { const k = i / 14, x = lerp(hx, tx2, k), y = lerp(hy, ty2, k) - Math.sin(k * Math.PI) * 80 * (1 - q); ctx.beginPath(); ctx.ellipse(x, y, i % 2 ? 10 : 7, i % 2 ? 7 : 10, 0, 0, 7); ctx.strokeStyle = '#a9b2bc'; ctx.lineWidth = 5; ctx.stroke(); } ctx.restore();
+    if (shieldOff) { const q = inv(hit2, hit2 + .9, t); withT(lerp(gx - 110, -220, q), g - 300 - Math.sin(q * Math.PI) * 520, S * .95, q * 14, () => { circle(0, 0, 50, '#b8873a', INK, 4); circle(0, 0, 30, null, '#7a5622', 5); }); }
+    if (spearSnapped) { // the spear breaks in two under the axe
+      const q = inv(hit3, hit3 + 1, t);
+      for (const sd of [-1, 1]) withT(gx - 90 + sd * 70 * q * 3, g - 420 - Math.sin(q * Math.PI) * 380 + q * q * 700, S, sd * q * 9 + .4, () => { ctx.lineCap = 'round'; line(-55, 0, 55, 0, OUT, 22); line(-55, 0, 55, 0, INK, 14); line(-55, 0, 55, 0, '#7a5634', 8); if (sd > 0) poly([[55, -12], [95, 0], [55, 12]], '#d6dde4', INK, 3); });
     }
-    impactStar(gx - 120, g - 300, 120 * E.outC(inv(hit2, hit2 + .12, t)), 1 - inv(hit2 + .12, hit2 + .35, t));
-    impactStar(660, g - 380, 170 * E.outC(inv(hit3, hit3 + .1, t)), 1 - inv(hit3 + .1, hit3 + .4, t), '#ffe2b0');
-    blood(660, g - 380, inv(hit3, hit3 + 1.1, t), 5, 16, 300);
-    sparks(gx - 120, g - 300, inv(hit2, hit2 + .5, t), 3, 14, '#ffd27a', 170);
+    // ---- Angron (with red afterimages through the leap)
+    const P = angronPose(t);
+    if (P.lk > 0 && P.lk < 1) for (const back of [.1, .05]) { const Q = angronPose(t - back); ctx.save(); ctx.translate(Q.x, Q.y); ctx.scale(Q.sx, Q.sy); drawSil(Q.fig, 0, 0, S, `rgba(255,60,40,${back === .1 ? .18 : .3})`, { rot: Q.rot }); ctx.restore(); }
+    // swing trail behind the axe on every fast swing
+    const prevAR = kf(t - .09, A_AR), arm = armWorld(P.fig, P.x, P.y, S, 1, P.aR, { rot: P.rot, sy: P.sy }), armP = armWorld(P.fig, P.x, P.y, S, 1, prevAR, { rot: kf(t - .09, A_ROT), sy: P.sy });
+    if (Math.abs(P.aR - prevAR) > 25) swingTrail(arm.x, arm.y, 60 * S, (66 + 85) * S, armP.th, arm.th, P.mood === 'rage' ? '255,190,170' : '255,236,220', .6);
+    const prevAL = kf(t - .08, A_AL);
+    if (Math.abs(P.aL - prevAL) > 40) { const al = armWorld(P.fig, P.x, P.y, S, -1, P.aL, { rot: P.rot }), alP = armWorld(P.fig, P.x, P.y, S, -1, prevAL, { rot: P.rot }); swingTrail(al.x, al.y, 30 * S, 82 * S, alP.th, al.th, '255,236,220', .5); }
+    groundShadow(P.x, g, 145 * (1 - Math.sin(P.lk * Math.PI) * .4));
+    drawFigSS(P.fig, P.x, P.y, S, P.sx, P.sy, { rot: P.rot });
+    // chain whip from the left wrist: flies up and over, wraps the shield and rips it away
+    const handAt = (wa, len) => [wa.x + Math.cos(wa.th) * len, wa.y + Math.sin(wa.th) * len];
+    const lw = armWorld(P.fig, P.x, P.y, S, -1, P.aL, { rot: P.rot, sy: P.sy }), [lhx, lhy] = handAt(lw, 66 * S);
+    const gw = armWorld(glad, gx, gy, S, -1, gal, { flip: true, rot: grot, sy: gsy }), [shx, shy] = handAt(gw, 60 * S);
+    if (t > m2 + .2 && t < hit2 + .3) {
+      const q = E.inQ(inv(m2 + .2, hit2, t)), back = inv(hit2, hit2 + .3, t);
+      const p0 = [lhx - 160, lhy - 260], pc = [(lhx + shx) / 2, Math.min(lhy, shy) - 380], p1 = [shx, shy];
+      let tip = [(1 - q) * (1 - q) * p0[0] + 2 * (1 - q) * q * pc[0] + q * q * p1[0], (1 - q) * (1 - q) * p0[1] + 2 * (1 - q) * q * pc[1] + q * q * p1[1]];
+      tip = [lerp(tip[0], lhx + 60, back), lerp(tip[1], lhy - 40, back)];
+      const cpx = (lhx + tip[0]) / 2, cpy = Math.min(lhy, tip[1]) - 120 * (1 - q) + 60 * back;
+      ctx.save(); for (let i = 0; i <= 18; i++) { const k = i / 18, x = (1 - k) * (1 - k) * lhx + 2 * (1 - k) * k * cpx + k * k * tip[0], y = (1 - k) * (1 - k) * lhy + 2 * (1 - k) * k * cpy + k * k * tip[1]; ctx.beginPath(); ctx.ellipse(x, y, i % 2 ? 10 : 7, i % 2 ? 7 : 10, k * 3, 0, 7); ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.stroke(); ctx.strokeStyle = '#b4bdc6'; ctx.lineWidth = 5; ctx.stroke(); } ctx.restore();
+    }
+    // contact flashes run on real time so they bloom during the freeze
+    const axeHead = (tt) => { const w = armWorld(P.fig, kf(tt, A_X), P.y, S, 1, kf(tt, A_AR), { rot: kf(tt, A_ROT), sy: P.sy }); return handAt(w, 126 * S); };
+    const HITS = [[hA, axeHead(hA), 90], [hB, axeHead(hB), 90], [hC, axeHead(hC), 120], [hit1, axeHead(hit1), 135], [hit2, [shx, shy], 120], [hit3, axeHead(hit3), 200]];
+    HITS.forEach(([h, [x, y], r], i) => {
+      impactStar(x, y, r * E.outC(inv(h, h + .07, t0)), 1 - inv(h + .1, h + .35, t0), i === 5 ? '#ffe2b0' : '#fff6d8');
+      if (i !== 3 && i !== 5) sparks(x, y, inv(h, h + .45, t0), 10 + i, 12, '#ffd27a', 160);
+    });
+    blood(HITS[3][1][0], HITS[3][1][1], inv(hit1, hit1 + .8, t0), 6, 8, 160);
+    blood(HITS[5][1][0], HITS[5][1][1], inv(hit3, hit3 + 1.1, t0), 5, 18, 320);
   }, { vig: .5, dust: ['255,225,190', 36] });
-  bot(T.arena + .15, ct('c7') + 1.3, 'YEARS LATER', 58);
-  bot(m1, m2 - .05, 'THE CHARGE'); bot(m2, m3 - .05, 'THE CHAIN'); bot(m3, T.masters - .05, 'THE AXE');
+  bot(T.arena + .15, hA - .1, 'YEARS LATER', 58);
+  bot(m1 - .1, m2 - .05, 'THE CHARGE'); bot(m2, m3 - .05, 'THE CHAIN'); bot(m3, T.masters - .05, 'THE AXE');
 
   // ================= 6a. THE MASTERS =================
   scene(T.masters, T.surgery, (t, lt) => {
@@ -390,7 +442,8 @@ function buildAll() {
   const snapT = ct('c14') + .5, freeT = ct('c15') + .1;
   impact(snapT, 28, 'snap', 1.2); cue(snapT + .02, 'impact', 1);
   cue(freeT, 'gate', .8); cue(freeT + .2, 'roar', 1); cue(ct('c13'), 'crowd', .5, { dur: 2.4 });
-  scene(T.revolt, T.mount, (t, lt) => {
+  scene(T.revolt, T.mount, (t0, lt) => {
+    const t = hitStop(t0, [[snapT, .12]]);
     arenaBG(t, { excite: t > freeT ? .2 : .8, dusk: true, flee: inv(freeT, freeT + 1.4, t) });
     const g = 1500, S = 2.0;
     const broke = t > snapT;
@@ -407,14 +460,16 @@ function buildAll() {
     const stakes = [[110, g - 10], [970, g - 10]];
     for (const [sx, sy] of stakes) { rect(sx - 18, sy - 90, 36, 110, '#5b4636'); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(sx - 18, sy - 90, 36, 110); circle(sx, sy - 90, 18, '#7f8892', INK, 3); }
     const up = E.back(inv(snapT, snapT + .3, t));
-    const aL = broke ? lerp(-60, -150, up) : -60, aR = broke ? lerp(60, 150, up) : 60;
+    const pull = E.inQ(inv(snapT - .35, snapT, t)); // gathers himself, then tears upward
+    const aL = broke ? lerp(-35, -150, up) : lerp(-60, -35, pull), aR = broke ? lerp(35, 150, up) : lerp(60, 35, pull);
     const strain = inv(T.revolt, snapT, t), shk = t < snapT ? .25 + .75 * E.inQ(strain) : .5 * (1 - inv(snapT, snapT + 1.2, t)) + .12;
     const AX = 540 + (noise1(t * 37, 31) - .5) * 2 * 16 * shk, AY = g + (noise1(t * 41, 32) - .5) * 2 * 6 * shk;
     const fig = angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: .8 + .2 * Math.sin(t * 9), aL, aR, shackles: true, lookY: t < ct('c14') ? -1 : 0,
       veins: broke ? 1 : .55 + .45 * strain, vein: { phase: (t * 2.3) % 1, t } });
     groundShadow(540, g, 170);
-    drawFig(fig, AX, AY, S, { rot: (noise1(t * 29, 33) - .5) * .03 * shk });
-    const handPos = (side) => { const h = side < 0 ? fig.geo.handL : fig.geo.handR; return [AX + h[0] * S, AY + h[1] * S]; };
+    const rsq = broke ? lerp(.9, 1, E.back(inv(snapT, snapT + .3, t))) : lerp(1, .9, pull);
+    drawFigSS(fig, AX, AY, S, 1 / Math.sqrt(rsq), rsq, { rot: (noise1(t * 29, 33) - .5) * .03 * shk });
+    const handPos = (side) => { const h = side < 0 ? fig.geo.handL : fig.geo.handR; return [AX + h[0] * S / Math.sqrt(rsq), AY + h[1] * S * rsq]; };
     for (const [i, side, a] of [[0, -1, aL], [1, 1, aR]]) {
       const [hx, hy] = handPos(side); const [sx, sy] = stakes[i];
       if (!broke) { ctx.save(); for (let j = 0; j <= 12; j++) { const k = j / 12, x = lerp(hx, sx, k), y = lerp(hy, sy - 90, k) + Math.sin(k * Math.PI) * 40; ctx.beginPath(); ctx.ellipse(x, y, j % 2 ? 14 : 9, j % 2 ? 9 : 14, 0, 0, 7); ctx.strokeStyle = '#a9b2bc'; ctx.lineWidth = 6; ctx.stroke(); } ctx.restore(); }
@@ -547,7 +602,8 @@ function buildAll() {
   const off1 = ct('c27') + .1, p1 = off1 + .95, off2 = p1 + .55, p2 = off2 + .55;
   cue(T.hall + .05, 'shiphum', 1, { dur: T.name - T.hall }); impact(p1, 26, 'punch', 1.2); impact(p2, 26, 'punch', 1.2);
   cue(off1 + .3, 'step', .6); cue(off2 + .2, 'step', .6);
-  scene(T.hall, T.sons, (t, lt) => {
+  scene(T.hall, T.sons, (t0, lt) => {
+    const t = hitStop(t0, [[p1, .1], [p2, .1]]);
     hallBG(t);
     const g = 1500;
     const scared = inv(p1, p1 + .6, t);
@@ -568,15 +624,20 @@ function buildAll() {
       if (o2fly === 0 && o2in > .9) bub.push([x + 40, g - 500]);
     }
     // Angron
-    const sw1 = inv(p1 - .18, p1, t), sw2 = inv(p2 - .18, p2, t);
-    const aR = sw1 > 0 && t < p1 + .4 ? lerp(10, 95, E.outC(sw1)) : 15, aL = sw2 > 0 && t < p2 + .4 ? lerp(-10, -95, E.outC(sw2)) : -15;
+    // wind up, swing through, hold, recover — a backhand each way
+    const HR = [[0, 15], [p1 - .45, 15], [p1 - .14, -50, E.outC], [p1, 105, E.inQ], [p1 + .35, 95], [p1 + .65, 15]];
+    const HL = [[0, -15], [p2 - .45, -15], [p2 - .14, 55, E.outC], [p2, -105, E.inQ], [p2 + .35, -95], [p2 + .65, -15]];
+    const HROT = [[0, 0], [p1 - .14, -.08], [p1, .14, E.inQ], [p1 + .4, 0], [p2 - .14, .08], [p2, -.14, E.inQ], [p2 + .4, 0]];
+    const aR = kf(t, HR), aL = kf(t, HL), hrot = kf(t, HROT);
     groundShadow(540, g, 160);
-    const hj = (noise1(t * 37, 41) - .5) * 2 * 6;
-    drawFig(angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: .6 + .3 * Math.sin(t * 8), aR, aL, shackles: true, veins: .85, vein: { phase: (t * 2) % 1, t } }), 540 + hj, g, 1.9, { rot: (noise1(t * 31, 42) - .5) * .02 });
+    const hj = (noise1(t * 37, 41) - .5) * 2 * 6, hrt = hrot + (noise1(t * 31, 42) - .5) * .02;
+    const hf = angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: .6 + .3 * Math.sin(t * 8), aR, aL, shackles: true, veins: .85, vein: { phase: (t * 2) % 1, t } });
+    for (const [side, keys] of [[1, HR], [-1, HL]]) { const a0 = kf(t - .08, keys), a1 = kf(t, keys); if (Math.abs(a1 - a0) > 30) { const w0 = armWorld(hf, 540 + hj, g, 1.9, side, a0, { rot: hrt }), w1 = armWorld(hf, 540 + hj, g, 1.9, side, a1, { rot: hrt }); swingTrail(w1.x, w1.y, 40, 66 * 1.9 + 30, w0.th, w1.th, '255,200,180', .55); } }
+    drawFig(hf, 540 + hj, g, 1.9, { rot: hrt });
     if (tagAt) tag('LEGION MASTER GHEER', tagAt[0], tagAt[1]);
     bub.forEach(([bx, by]) => bubble(bx, by, t));
-    impactStar(770, g - 400, 140 * E.outC(inv(p1, p1 + .1, t)), 1 - inv(p1 + .1, p1 + .35, t));
-    impactStar(310, g - 400, 140 * E.outC(inv(p2, p2 + .1, t)), 1 - inv(p2 + .1, p2 + .35, t));
+    impactStar(770, g - 400, 150 * E.outC(inv(p1, p1 + .07, t0)), 1 - inv(p1 + .1, p1 + .35, t0));
+    impactStar(310, g - 400, 150 * E.outC(inv(p2, p2 + .07, t0)), 1 - inv(p2 + .1, p2 + .35, t0));
   }, { vig: .55 });
   bot(p1, off2 + .5, 'THE GREETING'); bot(p2, T.sons - .05, 'THE REPLY');
 
