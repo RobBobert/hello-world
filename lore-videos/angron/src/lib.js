@@ -224,7 +224,7 @@ function litPass(fig, x, y, s, o = {}) {
     drawSil(fig, x, y, s, '#000', so);
     if (off) { c2.globalCompositeOperation = 'destination-out'; drawSil(fig, x + off[0], y + off[1], s, '#000', so); }
     ctx = main;
-    c2.setTransform(1, 0, 0, 1, 0, 0); c2.globalCompositeOperation = 'source-in'; c2.fillStyle = `rgb(${col})`; c2.fillRect(x0, y0, bw, bh);
+    c2.setTransform(1, 0, 0, 1, 0, 0); c2.globalCompositeOperation = 'source-in'; if (col === 'halftone') { texLib(); TEX.halftone.pat.setTransform(new DOMMatrix()); c2.fillStyle = TEX.halftone.pat; } else c2.fillStyle = `rgb(${col})`; c2.fillRect(x0, y0, bw, bh);
     main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = clamp(k); main.globalCompositeOperation = op;
     if (blur) { // soften cheaply: shrink the mask and stretch it back with bilinear filtering (canvas blur filters are slow here)
       const q = 3, sx = x0 / q, sy = y0 / q, sw = Math.ceil(bw / q), sh = Math.ceil(bh / q);
@@ -236,7 +236,8 @@ function litPass(fig, x, y, s, o = {}) {
   };
   const d = (L.d ?? 18) * 1.45 * s;
   if (L.wash) band(null, L.wash[0], L.wash[2] || 'multiply', L.wash[1] * a, 0);
-  band([dx * d, dy * d], L.shade || '40,30,70', 'multiply', (L.k ?? .5) * 1.3 * a, 4 * sc);
+  band([dx * d, dy * d], L.shade || '40,30,70', 'multiply', (L.k ?? .5) * 1.12 * a, 4 * sc);
+  if (L.dots !== 0) band([dx * d * 1.15, dy * d * 1.15], 'halftone', 'multiply', (L.dots ?? .22) * a, 0);
   band([-dx * d * .3, -dy * d * .3], L.col, 'screen', (L.rim ?? .5) * 1.25 * a, 0);
 }
 // scene-level light: a glow around the source and a falloff into darkness away from it
@@ -266,6 +267,54 @@ function motes(pts, t, n, seed, a = 1, col = '255,240,210') {
     const x = x0 + ((r() * (x1 - x0) + Math.sin(t * .7 + i) * 30 + t * 8) % (x1 - x0)), y = y0 + ((r() * (y1 - y0) - t * (10 + r() * 20)) % (y1 - y0) + (y1 - y0)) % (y1 - y0);
     circle(x, y, 2 + r() * 3.5, `rgba(${col},${a * (.35 + .5 * Math.abs(Math.sin(t * (1 + r() * 2) + i)))})`);
   }
+  ctx.restore();
+}
+// ---------- textures (generated once, deterministic) ----------
+const TEX = {};
+function makeTex(name, w, h, seed, paint) {
+  if (TEX[name]) return TEX[name];
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); paint(x, rng(seed), w, h);
+  TEX[name] = { c, pat: ctx.createPattern(c, 'repeat') }; return TEX[name];
+}
+function _pixels(x, w, h, fn) { const id = x.createImageData(w, h), d = id.data; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const v = fn(i, j), k = (j * w + i) * 4; d[k] = v[0]; d[k + 1] = v[1]; d[k + 2] = v[2]; d[k + 3] = v[3]; } x.putImageData(id, 0, 0); }
+function texLib() {
+  makeTex('grain', 256, 256, 71, (x, r, w, h) => _pixels(x, w, h, () => { const v = 128 + ((r() + r() + r()) / 3 - .5) * 190; return [v, v, v, 255]; }));
+  makeTex('paper', 512, 512, 72, (x, r, w, h) => {
+    // soft mottling (a few big faint blobs) plus fibres
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) { const cx = r() * w, cy = r() * h, rr = 30 + r() * 90; x.fillStyle = rgradOn(x, cx, cy, rr, `rgba(${200 + r() * 30},${190 + r() * 30},${170 + r() * 30},.18)`); x.fillRect(cx - rr, cy - rr, rr * 2, rr * 2); }
+    for (let i = 0; i < 900; i++) { const cx = r() * w, cy = r() * h, a = r() * Math.PI, l = 4 + r() * 16; x.strokeStyle = `rgba(150,130,110,${.05 + r() * .12})`; x.lineWidth = .6 + r(); x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * l, cy + Math.sin(a) * l); x.stroke(); }
+  });
+  makeTex('sand', 256, 256, 73, (x, r, w, h) => { for (let i = 0; i < 1400; i++) { const d = r() < .6; x.fillStyle = d ? `rgba(70,35,15,${.12 + r() * .25})` : `rgba(255,236,200,${.12 + r() * .25})`; x.beginPath(); x.arc(r() * w, r() * h, .8 + r() * (r() < .05 ? 4 : 1.8), 0, 7); x.fill(); } });
+  makeTex('stone', 256, 256, 74, (x, r, w, h) => {
+    for (let i = 0; i < 60; i++) { const cx = r() * w, cy = r() * h, rr = 10 + r() * 40; x.fillStyle = rgradOn(x, cx, cy, rr, r() < .5 ? 'rgba(40,20,10,.16)' : 'rgba(255,230,200,.1)'); x.fillRect(cx - rr, cy - rr, rr * 2, rr * 2); }
+    for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(40,20,10,${.1 + r() * .2})`; x.fillRect(r() * w, r() * h, 1.5, 1.5); }
+    for (let i = 0; i < 6; i++) { let px = r() * w, py = r() * h; x.strokeStyle = 'rgba(40,20,10,.25)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 5; k++) { px += (r() - .5) * 30; py += r() * 14; x.lineTo(px, py); } x.stroke(); }
+  });
+  makeTex('snow', 256, 256, 75, (x, r, w, h) => { for (let i = 0; i < 700; i++) { x.fillStyle = r() < .7 ? `rgba(90,105,150,${.08 + r() * .14})` : `rgba(255,255,255,${.3 + r() * .5})`; x.beginPath(); x.arc(r() * w, r() * h, .7 + r() * 1.8, 0, 7); x.fill(); } });
+  makeTex('metal', 256, 256, 76, (x, r, w, h) => {
+    for (let i = 0; i < 260; i++) { const y = r() * h; x.strokeStyle = r() < .5 ? `rgba(255,255,255,${.02 + r() * .05})` : `rgba(0,0,0,${.04 + r() * .08})`; x.lineWidth = .6 + r() * 1.2; x.beginPath(); x.moveTo(r() * w - 60, y); x.lineTo(r() * w + 60, y); x.stroke(); }
+    x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 2; x.strokeRect(1, 1, w - 2, h - 2);
+    for (const [cx, cy] of [[12, 12], [w - 12, 12], [12, h - 12], [w - 12, h - 12]]) { x.fillStyle = 'rgba(0,0,0,.4)'; x.beginPath(); x.arc(cx + 1, cy + 1, 4, 0, 7); x.fill(); x.fillStyle = 'rgba(200,215,235,.35)'; x.beginPath(); x.arc(cx, cy, 3.5, 0, 7); x.fill(); }
+  });
+  makeTex('halftone', 10, 10, 77, (x) => { x.fillStyle = '#000'; x.beginPath(); x.arc(5, 5, 2.6, 0, 7); x.fill(); });
+}
+function rgradOn(x, cx, cy, r, col) { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, col); g.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); return g; }
+// fill an area (or the current path when w is null) with a texture pattern
+function texFill(name, x, y, w, h, a = 1, op = 'source-over', scale = 1) {
+  texLib(); const T = TEX[name]; if (!T || a <= 0) return;
+  ctx.save(); ctx.globalAlpha *= a; ctx.globalCompositeOperation = op;
+  if (scale !== 1) T.pat.setTransform(new DOMMatrix().scale(scale)); else T.pat.setTransform(new DOMMatrix());
+  ctx.fillStyle = T.pat; if (w == null) ctx.fill(); else ctx.fillRect(x, y, w, h);
+  ctx.restore();
+}
+// whole-frame finish: paper texture and animated film grain (screen space)
+function filmFinish(t, o = {}) {
+  texLib(); const fi = Math.floor(Math.round(t * 30) / 2); // grain changes every other frame (12-15 fps grain reads as film and halves the bitrate cost)
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = o.paper ?? .4; TEX.paper.pat.setTransform(new DOMMatrix()); ctx.fillStyle = TEX.paper.pat; ctx.fillRect(0, 0, W, H);
+  const r = rng(fi * 7 + 3); TEX.grain.pat.setTransform(new DOMMatrix().translate(Math.floor(r() * 512), Math.floor(r() * 512)).scale(2));
+  ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = o.grain ?? .085; ctx.fillStyle = TEX.grain.pat; ctx.fillRect(0, 0, W, H);
   ctx.restore();
 }
 // squash & stretch around the feet

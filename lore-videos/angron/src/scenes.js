@@ -185,6 +185,7 @@ function buildAll() {
     mesas(1030, '#3b2232', 21, 190);
     mesas(1120, '#2b1824', 22, 120, '#1a0e14');
     rect(0, 1150, W, H - 1150, vgrad(1150, H, [[0, '#4a2d27'], [1, '#22140f']]));
+    texFill('sand', 0, 1150, W, H - 1150, .8);
     line(0, 1152, W, 1152, '#1a0e0c', 5);
     const g = 1400; // ground line for figures
     { const fl = .8 + .2 * Math.sin(t * 13) * Math.sin(t * 7.3);
@@ -240,6 +241,7 @@ function buildAll() {
     // arena facade
     const fy = 560, fh = 680;
     rect(0, fy, W, fh, vgrad(fy, fy + fh, [[0, '#b77447'], [1, '#8a4f2f']]));
+    texFill('stone', 0, fy, W, fh, 1);
     line(0, fy, W, fy, INK, 6);
     for (let r = 0; r < 2; r++) for (let i = 0; i < 7; i++) { const x = 20 + i * 155, y = fy + 50 + r * 230; ctx.fillStyle = '#4a2617'; ctx.beginPath(); ctx.roundRect(x, y, 110, 170, [55, 55, 6, 6]); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); }
     rect(0, fy + 470, W, 18, '#6e3c22');
@@ -407,6 +409,7 @@ function buildAll() {
   cue(T.surgery + .1, 'drill', .6, { dur: ce('c10') - T.surgery });
   scene(T.surgery, T.pain, (t, lt) => {
     rect(0, 0, W, H, vgrad(0, H, [[0, '#18221f'], [1, '#0a0f0e']]));
+    texFill('metal', 0, 0, W, H, .45);
     for (let i = 0; i < 9; i++) line(i * 135, 0, i * 135, H, 'rgba(120,160,150,.07)', 3);
     for (let j = 0; j < 14; j++) line(0, j * 140, W, j * 140, 'rgba(120,160,150,.07)', 3);
     // lamp cone
@@ -588,7 +591,7 @@ function buildAll() {
   scene(T.family, T.emperor, (t, lt) => {
     snowBG(t, { night: true, cam: 0 });
     { const ff = .75 + .15 * Math.sin(t * 11) + .1 * Math.sin(t * 23.7);
-      setLight({ x: 150, y: 1560, col: '255,170,80', shade: '20,20,60', k: .55, rim: .8 * ff, pool: { r: 950, a: .2 * ff, dark: '70,70,120' }, cast: { a: .4 * ff, flat: .2 } }); }
+      setLight({ x: 150, y: 1560, col: '255,170,80', shade: '45,40,100', k: .5, rim: .8 * ff, pool: { r: 950, a: .2 * ff, dark: '70,70,120' }, cast: { a: .4 * ff, flat: .2 } }); }
     fogBand(1250, 200, t, '150,160,200', .16, 12, 13);
     // campfire glow
     const fl = .8 + .2 * Math.sin(t * 14) + .1 * Math.sin(t * 31);
@@ -900,8 +903,10 @@ function arenaBG(t, o = {}) {
   rect(bx - 170, by + 80, 340, 30, '#d8ae3d');
   // podium wall with gates
   rect(0, 920, W, 150, '#8f5634'); line(0, 920, W, 920, INK, 5);
+  texFill('stone', 0, 922, W, 148, 1);
   for (let i = 0; i < 6; i++) { const x = 60 + i * 180; ctx.fillStyle = '#2a140c'; ctx.beginPath(); ctx.roundRect(x, 945, 110, 125, [55, 55, 0, 0]); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); }
   rect(0, 1070, W, H - 1070, vgrad(1070, H, dusk ? [[0, '#9a4a2c'], [1, '#5e2a18']] : [[0, '#dca064'], [1, '#b06a3a']]));
+  texFill('sand', 0, 1072, W, H - 1072, 1); texFill('sand', 0, 1072, W, H - 1072, .5, 'source-over', 2.2);
   line(0, 1070, W, 1070, INK, 5);
   const r = rng(9); for (let i = 0; i < 18; i++) { const x = r() * W, y = 1120 + r() * 780; line(x, y, x + 40 + r() * 80, y, 'rgba(90,40,20,.3)', 4); }
   if (dusk) rect(0, 0, W, H, 'rgba(80,0,10,.18)');
@@ -914,6 +919,7 @@ function snowBG(t, o = {}) {
   mountainRange(1000, night ? '#1d2448' : '#3c4a7c', 52, 300, '#c8d3ea');
   ctx.beginPath(); ctx.moveTo(0, 1180); ctx.quadraticCurveTo(540, 1080, W, 1220); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
   ctx.fillStyle = vgrad(1100, H, night ? [[0, '#aab6d2'], [1, '#6c7aa0']] : [[0, '#e8eef8'], [1, '#aeb9d4']]); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.stroke();
+  texFill('snow', null, null, null, null, 1);
 }
 function nightSnowBG(t) {
   rect(0, 0, W, H, vgrad(0, H * .8, [[0, '#070b20'], [1, '#1f2a55']]));
@@ -921,6 +927,7 @@ function nightSnowBG(t) {
   mountainRange(980, '#141a38', 61, 360, '#7a88b4');
   ctx.beginPath(); ctx.moveTo(0, 1300); ctx.quadraticCurveTo(540, 1240, W, 1320); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
   ctx.fillStyle = vgrad(1240, H, [[0, '#8e9cc2'], [1, '#4c5880']]); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.stroke();
+  texFill('snow', null, null, null, null, 1);
 }
 function mountainRange(y, col, seed, hgt, cap) {
   const r = rng(seed); const pts = []; let x = -100;
@@ -967,12 +974,15 @@ function hallShafts(t, a) {
 }
 function hallBG(t, dark) {
   rect(0, 0, W, H, vgrad(0, H, [[0, '#121722'], [1, '#222a37']]));
+  texFill('metal', 0, 0, W, 1280, .8);
   // window
   ctx.save(); ctx.beginPath(); ctx.roundRect(260, 180, 560, 760, [280, 280, 10, 10]); ctx.clip(); rect(0, 0, W, H, '#05070d'); stars(19, 120, t, { drift: 10 }); planet(700, 900, 260, t, { base: ['#c58955', '#7b4527'], land: '#5e341d', seed: 4 }); ctx.restore();
   ctx.beginPath(); ctx.roundRect(260, 180, 560, 760, [280, 280, 10, 10]); ctx.strokeStyle = '#3d4757'; ctx.lineWidth = 26; ctx.stroke(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
   line(540, 180, 540, 940, '#3d4757', 14); line(260, 560, 820, 560, '#3d4757', 14);
   for (const x of [60, 1020]) { rect(x - 60, 0, 120, 1300, vgrad(0, 1300, [[0, '#2b3442'], [1, '#384354']])); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(x - 60, -10, 120, 1310); for (let j = 0; j < 9; j++) circle(x, 80 + j * 140, 8, '#56637a', INK, 2); }
+  texFill('metal', 0, 0, 120, 1300, .9); texFill('metal', 960, 0, 120, 1300, .9);
   rect(0, 1280, W, H - 1280, vgrad(1280, H, [[0, '#2a323f'], [1, '#141920']])); line(0, 1280, W, 1280, INK, 5);
+  texFill('metal', 0, 1282, W, H - 1282, .6, 'source-over', 1.6);
   for (let i = -6; i <= 6; i++) line(540 + i * 60, 1280, 540 + i * 260, H, 'rgba(120,150,190,.15)', 3);
   for (let j = 0; j < 6; j++) { const y = 1280 + Math.pow(j / 6, 1.6) * 640; line(0, y, W, y, 'rgba(120,150,190,.12)', 3); }
   if (dark) rect(0, 0, W, H, 'rgba(0,0,0,.3)');
@@ -1041,5 +1051,6 @@ function renderFrame(t) {
   ctx.restore();
   postFX(t);
   if (!s.noVig) vignette(s.vig ?? .5);
+  filmFinish(t);
   drawCaptions(t);
 }
