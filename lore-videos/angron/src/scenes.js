@@ -451,6 +451,8 @@ function buildAll() {
   // heartbeat: steady through the pain, racing once the rage takes him
   const beats = []; for (let b = T.pain + .1; b < T.revolt; b += b > rageT ? .4 : .62) beats.push(b);
   beats.forEach(b => cue(b, 'heart', b > rageT ? 1.15 : .8));
+  cue(T.pain + .1, 'tinnitus', 1, { dur: rageT - T.pain - .15 }); cue(T.pain + .2, 'ragedrone', .9, { dur: rageT - T.pain + 1.6 }); cue(rageT + .02, 'growl', 1.1, { dur: 1.5 });
+  rageWindow(rageT - .1, T.revolt + .2, 1, 150); rageWindow(T.pain, rageT, .45, 97);
   cue(rageT - .25, 'gap', 1, { dur: .25 }); cue(rageT, 'sub', 1.2); impact(rageT, 30, 'braam', 1.2, { zoom: .1, x: 540, y: 1000, frame: 'lines', chroma: 12 }); cue(rageT, 'impact', 1);
   scene(T.pain, T.revolt, (t, lt) => {
     const rage = inv(rageT, rageT + .25, t);
@@ -484,6 +486,7 @@ function buildAll() {
     // underlit: his shadow looms huge on the wall behind him and swells on every heartbeat
     { const ws = s * (1.22 + .06 * beat + .1 * rage); softSil(fig, ws, '#140002', .45 + .2 * beat + .15 * rage, { rot: jr }, c => c.translate(fx + jx * 3, fy - 30 - 40 * rage)); }
     ctx.save(); ctx.translate(fx, fy); ctx.scale(1, heave); ctx.translate(-fx, -fy);
+    silGlow(fig, fx, fy, s, '#ff2a12', (.25 + .35 * beat) * (.3 + .7 * rage), .08 + .04 * beat, { rot: jr });
     drawFig(fig, fx, fy, s, { rot: jr });
     ctx.restore();
     // feelings that get punished
@@ -526,10 +529,11 @@ function buildAll() {
     const aL = broke ? lerp(-35, -150, up) : lerp(-60, -35, pull), aR = broke ? lerp(35, 150, up) : lerp(60, 35, pull);
     const strain = inv(T.revolt, snapT, t), shk = t < snapT ? .25 + .75 * E.inQ(strain) : .5 * (1 - inv(snapT, snapT + 1.2, t)) + .12;
     const AX = 540 + (noise1(t * 37, 31) - .5) * 2 * 16 * shk, AY = g + (noise1(t * 41, 32) - .5) * 2 * 6 * shk;
-    const fig = angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: .8 + .2 * Math.sin(t * 9), aL, aR, shackles: true, lookY: t < ct('c14') ? -1 : 0,
+    const fig = angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: .8 + .2 * Math.sin(t * 9), aL, aR, shackles: true, lookY: t < ct('c14') ? -1 : 0, mouth: broke && t < snapT + 1.5 ? 'roar' : undefined,
       veins: broke ? 1 : .55 + .45 * strain, vein: { phase: (t * 2.3) % 1, t } });
     groundShadow(540, g, 170);
     const rsq = broke ? lerp(.9, 1, E.back(inv(snapT, snapT + .3, t))) : lerp(1, .9, pull);
+    { const ga = (.25 + .45 * strain) * (broke ? 1.6 - inv(snapT, snapT + 1.5, t) * .6 : 1) * (.85 + .15 * Math.sin(t * 15)); ctx.save(); ctx.translate(AX, AY); ctx.scale(1 / Math.sqrt(rsq), rsq); silGlow(fig, 0, 0, S, '#ff3214', ga, .09); ctx.restore(); }
     drawFigSS(fig, AX, AY, S, 1 / Math.sqrt(rsq), rsq, { rot: (noise1(t * 29, 33) - .5) * .03 * shk });
     const handPos = (side) => { const h = side < 0 ? fig.geo.handL : fig.geo.handR; return [AX + h[0] * S / Math.sqrt(rsq), AY + h[1] * S * rsq]; };
     for (const [i, side, a] of [[0, -1, aL], [1, 1, aR]]) {
@@ -542,6 +546,8 @@ function buildAll() {
     embers(t, 8, 30, .7);
   }, { vig: .55 });
   bot(snapT, snapT + 1.15, 'THE BREAK');
+  cue(snapT - .02, 'growl', 1.25, { dur: 1.6 }); cue(T.revolt + .1, 'ragedrone', .7, { dur: snapT - T.revolt + .3 });
+  rageWindow(snapT - .6, snapT + 1.6, 1, 160);
 
   // ================= 9. THE MOUNTAINS =================
   cue(T.mount, 'wind', 1, { dur: T.emperor - T.mount + 9.5 });
@@ -609,7 +615,7 @@ function buildAll() {
 
   // ================= 11. THE GOLDEN STRANGER =================
   const gT = wt('c20', 'golden') - .3, landT = gT + 1.9;
-  cue(gT, 'shine', 1.1); cue(landT, 'land', .9); cue(landT, 'sub', .9); cue(ct('c21') + .2, 'hum', .8);
+  cue(T.refuse + .05, 'growl', .7, { dur: 1.1 }); cue(gT, 'shine', 1.1); cue(landT, 'land', .9); cue(landT, 'sub', .9); cue(ct('c21') + .2, 'hum', .8);
   impact(landT, 20, null, 0, { zoom: .05, x: 790, y: 1300, dir: [0, 1], chroma: 6 });
   scene(T.emperor, T.hall, (t, lt) => {
     nightSnowBG(t);
@@ -694,7 +700,7 @@ function buildAll() {
     const t = hitStop(t0, [[p1, .1], [p2, .1]]);
     hallBG(t);
     { const hk = [p1, p2].reduce((m, h) => m + (t0 >= h ? Math.exp(-(t0 - h) * 7) : 0), 0);
-      setLight({ x: 540, y: 560, col: '160,200,255', shade: '20,25,55', k: .5, rim: .6 + .6 * hk, wash: hk > .05 ? ['255,255,255', .25 * hk, 'screen'] : null, cast: { a: .35, flat: -.3 } }); }
+      setLight({ x: 540, y: 560, col: '160,200,255', shade: '20,25,55', k: .5, rim: .6 + .6 * hk, wash: hk > .05 ? ['255,255,255', .25 * hk, 'screen'] : null, cast: { a: .35, flat: -.3 }, rim2: { x: 540, y: 1180, col: '255,50,30', k: .45 + .5 * hk } }); }
     hallShafts(t, 1);
     const g = 1500;
     const scared = inv(p1, p1 + .6, t);
@@ -722,7 +728,10 @@ function buildAll() {
     const aR = kf(t, HR), aL = kf(t, HL), hrot = kf(t, HROT);
     groundShadow(540, g, 160);
     const hj = (noise1(t * 37, 41) - .5) * 2 * 6, hrt = hrot + (noise1(t * 31, 42) - .5) * .02;
-    const hf = angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: .6 + .3 * Math.sin(t * 8), aR, aL, shackles: true, veins: .85, vein: { phase: (t * 2) % 1, t } });
+    const roarK = Math.max(inv(p1 - .2, p1, t) * (1 - inv(p1 + .5, p1 + .6, t)), inv(p2 - .2, p2, t) * (1 - inv(p2 + .5, p2 + .6, t)));
+    const hf = angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: .6 + .3 * Math.sin(t * 8), aR, aL, shackles: true, veins: .85, vein: { phase: (t * 2) % 1, t }, mouth: roarK > .3 ? 'roar' : undefined });
+    silGlow(hf, 540 + hj, g, 1.9, '#ff2a12', .3 + .4 * roarK + .1 * Math.sin(t * 9), .07 + .05 * roarK, { rot: hrt });
+    for (const back of [.09, .05]) { const ar0 = kf(t - back, HR), al0 = kf(t - back, HL); if (Math.abs(ar0 - aR) + Math.abs(al0 - aL) > 40) drawSil(angronFig({ age: 'adult', nails: 6, aR: ar0, aL: al0 }), 540 + hj, g, 1.9, `rgba(255,40,20,${back < .07 ? .35 : .2})`, { rot: kf(t - back, HROT) }); }
     for (const [side, keys] of [[1, HR], [-1, HL]]) { const a0 = kf(t - .08, keys), a1 = kf(t, keys); if (Math.abs(a1 - a0) > 30) { const w0 = armWorld(hf, 540 + hj, g, 1.9, side, a0, { rot: hrt }), w1 = armWorld(hf, 540 + hj, g, 1.9, side, a1, { rot: hrt }); swingTrail(w1.x, w1.y, 40, 66 * 1.9 + 30, w0.th, w1.th, '255,200,180', .55); } }
     drawFig(hf, 540 + hj, g, 1.9, { rot: hrt });
     if (tagAt) tag('LEGION MASTER GHEER', tagAt[0], tagAt[1]);
@@ -730,18 +739,21 @@ function buildAll() {
     impactBurst(770, g - 400, t0, p1, 150, '#9fd8ff'); impactBurst(310, g - 400, t0, p2, 150, '#9fd8ff');
   }, { vig: .55 });
   bot(p1, off2 + .5, 'THE GREETING'); bot(p2, T.sons - .05, 'THE REPLY');
+  cue(p1 - .12, 'growl', .9, { dur: .9 }); cue(p2 - .12, 'growl', 1.0, { dur: 1.0 }); rageWindow(p1 - .25, p2 + .9, .8, 140);
 
   // ================= 13. THE SONS TAKE THE NAILS =================
   const sonN = [0, 1, 2, 3].map(i => ct('c28') + .55 + i * .5);
   sonN.forEach(nt => { impact(nt, 8, 'clink', .8); cue(nt + .12, 'clink', .6); });
-  cue(ct('c29') + .1, 'braam', .7);
+  cue(ct('c29') + .1, 'braam', .7); cue(ct('c29') + .05, 'growl', .8, { dur: 1.4 }); rageWindow(ct('c29'), T.name, .7, 120);
   scene(T.sons, T.name, (t, lt) => {
     hallBG(t, true);
     setLight({ x: 540, y: 1000, col: '255,60,40', shade: '40,5,15', k: .55, rim: .55, minS: 1.1, cast: { a: .35, flat: -.3 } });
     fogBand(1560, 200, t, '150,30,30', .2, 14, 19);
     // looming primarch
     const eyes = .5 + .5 * inv(ct('c29'), ct('c29') + .3, t);
-    drawFig(angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: eyes, aR: 15, aL: -15, veins: .6 + .4 * eyes, vein: { phase: (t * 1.8) % 1, t } }), 540 + (noise1(t * 30, 51) - .5) * 8, 1330, 2.8, { a: .95, outline: '#7a2a2a' });
+    { const lf = angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: eyes, aR: 15, aL: -15, veins: .6 + .4 * eyes, vein: { phase: (t * 1.8) % 1, t } }), lx = 540 + (noise1(t * 30, 51) - .5) * 8;
+      silGlow(lf, lx, 1330, 2.8, '#ff2410', .25 + .35 * eyes * (.8 + .2 * Math.sin(t * 7)), .07);
+      drawFig(lf, lx, 1330, 2.8, { a: .95, outline: '#7a2a2a' }); }
     rect(0, 0, W, H, 'rgba(10,8,14,.5)');
     const g = 1580, xs = [140, 400, 680, 940];
     xs.forEach((x, i) => {
@@ -1031,6 +1043,18 @@ function drawCaptions(t) {
     capText(b.text, W / 2, 1655, b.size, CAP_GOLD, { a: k * out, sc: lerp(1.35, 1, E.back(k)) });
   }
 }
+// red vignette that throbs like a pulse while Angron's rage is up (windows registered by the scenes)
+const RAGEV = [];
+function rageWindow(t0, t1, k = 1, bpm = 150) { RAGEV.push([t0, t1, k, bpm]); }
+function rageVignette(t) {
+  let a = 0, bpm = 120;
+  for (const [t0, t1, k, b] of RAGEV) { const e = Math.min(inv(t0, t0 + .35, t), 1 - inv(t1 - .5, t1, t)) * k; if (e > a) { a = e; bpm = b; } }
+  if (a <= .01) return;
+  const ph = (t * bpm / 60) % 1, pulse = Math.exp(-ph * 7) + .5 * Math.exp(-Math.max(0, ph - .22) * 7) * (ph > .22);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = rgrad(W / 2, H * .48, H * (.3 - .06 * pulse), H * .78, [[0, 'rgba(120,0,0,0)'], [.6, `rgba(150,0,0,${.35 * a})`], [1, `rgba(70,0,0,${(.65 + .25 * pulse) * a})`]]);
+  ctx.fillRect(0, 0, W, H); ctx.restore();
+}
 function renderFrame(t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -1051,6 +1075,7 @@ function renderFrame(t) {
   ctx.restore();
   postFX(t);
   if (!s.noVig) vignette(s.vig ?? .5);
+  rageVignette(t);
   filmFinish(t);
   drawCaptions(t);
 }

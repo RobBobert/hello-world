@@ -183,18 +183,20 @@ function drawFig(fig, x, y, s, o = {}) {
 //   wash: [rgb, k], minS, pool: { r, a, dark } (scene-level glow + falloff, drawn after the scene) }
 let LIGHT = null, _litC = null, _litS = null;
 function setLight(L) { LIGHT = L; }
+const _shrink = {};
 function litCanvases() {
   if (!_litC) { _litC = document.createElement('canvas'); _litC.width = W; _litC.height = H; }
-  if (!_litS) { _litS = document.createElement('canvas'); _litS.width = Math.ceil(W / 3) + 2; _litS.height = Math.ceil(H / 3) + 2; }
+  if (!_litS) { _litS = document.createElement('canvas'); _litS.width = Math.ceil(W / 3) + 2; _litS.height = Math.ceil(H / 3) + 2; _shrink[3] = _litS; }
 }
+function shrinkCanvas(q) { litCanvases(); if (!_shrink[q]) { const c = document.createElement('canvas'); c.width = Math.ceil(W / q) + 2; c.height = Math.ceil(H / q) + 2; _shrink[q] = c; } return _shrink[q]; }
 // a figure's silhouette, drawn opaque offscreen, softened (shrink + stretch) and laid down at alpha a; place(c) positions it
-function softSil(fig, s, col, a, o, place) {
+function softSil(fig, s, col, a, o, place, op = 'source-over', q = 3) {
   if (a <= .01) return; litCanvases();
   const main = ctx, c2 = _litC.getContext('2d'), m = main.getTransform();
   c2.setTransform(1, 0, 0, 1, 0, 0); c2.globalCompositeOperation = 'source-over'; c2.globalAlpha = 1; c2.clearRect(0, 0, W, H);
   c2.setTransform(m); place(c2); ctx = c2; drawSil(fig, 0, 0, s, col, { flip: o.flip, rot: o.rot, a: 1 }); ctx = main;
-  const c3 = _litS.getContext('2d'); c3.globalCompositeOperation = 'copy'; c3.imageSmoothingEnabled = true; c3.drawImage(_litC, 0, 0, W, H, 0, 0, W / 3, H / 3);
-  main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = clamp(a); main.imageSmoothingEnabled = true; main.drawImage(_litS, 0, 0, W / 3, H / 3, 0, 0, W, H); main.restore();
+  const sc = shrinkCanvas(q), c3 = sc.getContext('2d'); c3.globalCompositeOperation = 'copy'; c3.imageSmoothingEnabled = true; c3.imageSmoothingQuality = 'medium'; c3.drawImage(_litC, 0, 0, W, H, 0, 0, W / q, H / q);
+  const ga = main.globalAlpha; main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = clamp(a) * ga; main.globalCompositeOperation = op; main.imageSmoothingEnabled = true; main.drawImage(sc, 0, 0, W / q, H / q, 0, 0, W, H); main.restore();
 }
 // shadow cast on the ground away from the light. LIGHT.cast = { a, flat (>0 falls behind the figure, <0 toward camera), len, gy (ground for airborne figures) }
 function castShadow(fig, x, y, s, o = {}) {
@@ -239,6 +241,14 @@ function litPass(fig, x, y, s, o = {}) {
   band([dx * d, dy * d], L.shade || '40,30,70', 'multiply', (L.k ?? .5) * 1.12 * a, 4 * sc);
   if (L.dots !== 0) band([dx * d * 1.15, dy * d * 1.15], 'halftone', 'multiply', (L.dots ?? .22) * a, 0);
   band([-dx * d * .3, -dy * d * .3], L.col, 'screen', (L.rim ?? .5) * 1.25 * a, 0);
+  const R2 = L.rim2; if (R2 && R2.k > .02) {
+    let ex = R2.x - x, ey = R2.y - (y + (g.bodyTop + g.bh * .2) * s); const l2 = Math.hypot(ex, ey);
+    if (l2 > 160) { ex /= l2; ey /= l2; band([-ex * d * .45, -ey * d * .45], R2.col, 'screen', R2.k * a * clamp(1.4 - l2 / 900), 3 * sc); }
+  }
+}
+function silGlow(fig, x, y, s, col, a, grow = .1, o = {}, op = 'lighter', q = 8) {
+  if (a <= .01 || !fig.geo) return; const h = (fig.geo.hr - fig.geo.headY) * s;
+  softSil(fig, s * (1 + grow), col, a, o, c => c.translate(x, y + h * grow * .45), op, q);
 }
 // scene-level light: a glow around the source and a falloff into darkness away from it
 function lightPool(L) {
@@ -724,9 +734,7 @@ function emperorHalo(x, y, r, t, a = 1) {
   });
 }
 // golden glow hugging a figure's silhouette
-function figAura(fig, x, y, s, col, blur, o = {}) {
-  ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = blur; drawSil(fig, x, y, s, col, o); ctx.restore();
-}
+function figAura(fig, x, y, s, col, blur, o = {}) { silGlow(fig, x, y, s, col, 1, blur / 600, o, 'lighter', 8); }
 // jagged psychic lightning between two points (re-rolled every frame)
 function lightning(x1, y1, x2, y2, seed, a = 1, col = '255,236,160') {
   if (a <= 0) return; const r = rng(seed), n = 12, pts = [[x1, y1]];

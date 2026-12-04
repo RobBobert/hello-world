@@ -264,6 +264,27 @@ def sfx(kind, g=1.0, dur=None):
             k = tpos / d; s0 = int(tpos * SR); hit = kick(130, 60, .25, 14) * (.35 + .65 * k)
             x[s0:s0 + len(hit)] += hit[:n - s0]; tpos += lerp_(.11, .035, k); i += 1
         return x * .55 * g
+    if kind == 'growl':  # Angron: a guttural, rasping growl swelling into a roar
+        d = dur or 1.4; t = tt(d); n = len(t)
+        f0 = 58 + 30 * np.clip(t / (d * .6), 0, 1) ** 1.5                      # pitch climbs as it builds
+        ph = 2 * np.pi * np.cumsum(f0) / SR
+        rasp = 1 + .7 * np.sign(np.sin(2 * np.pi * np.cumsum(28 + 9 * np.sin(t * 7)) / SR))  # vocal-fold flutter
+        body = sum(np.sin(ph * h) / h for h in range(1, 14)) * rasp
+        breath = bp(noise(n), 300, 1800) * (.5 + .5 * rasp)
+        x = lp(body, 900, 2) * .55 + breath * .35
+        for fc, bw in ((520, 160), (900, 220), (2300, 500)):                       # a throat: formant resonances
+            x += bp(body + breath, fc - bw, fc + bw) * .35
+        x = np.tanh(x * 2.2) * env_asr(n, .09, .45) * (.75 + .25 * np.clip(t / (d * .6), 0, 1))
+        return lp(x, 4200) * .42 * g
+    if kind == 'tinnitus':  # high whine in the skull: two close tones beating
+        d = dur or 3.0; t = tt(d); n = len(t)
+        x = np.sin(2 * np.pi * 7150 * t) + .7 * np.sin(2 * np.pi * 7310 * t) + .25 * np.sin(2 * np.pi * 3575 * t)
+        return x * env_asr(n, .6, .9) * .028 * g
+    if kind == 'ragedrone':  # sub swell under the rage: the blood in his ears
+        d = dur or 3.0; t = tt(d); n = len(t)
+        x = saw(38, t) + saw(38.6, t) + .6 * np.sin(2 * np.pi * 76 * t)
+        x = lp(x, 160, 4) * (1 + .5 * np.sin(2 * np.pi * 2.2 * t))
+        return np.tanh(x * 1.6) * env_asr(n, d * .35, .5) * .32 * g
     raise ValueError(kind)
 
 
