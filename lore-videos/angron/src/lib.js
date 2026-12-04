@@ -749,6 +749,77 @@ function impactStar(x, y, r, a = 1, col = '#fff6d8') {
     ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
   });
 }
+// ---------- impact effects ----------
+// white core + starburst + a thin coloured ring racing outward; runs on real time from hit h
+function impactBurst(x, y, t, h, r, ringCol = '#ffb36b') {
+  const d = t - h; if (d < 0 || d > .5) return;
+  const k = E.outC(clamp(d / .07)), fade = 1 - inv(.08, .32, d);
+  alpha(fade, () => circle(x, y, r * 1.5 * k, rgrad(x, y, 0, r * 1.5, [[0, 'rgba(255,255,245,1)'], [.35, 'rgba(255,250,230,.7)'], [1, 'rgba(255,240,210,0)']])));
+  impactStar(x, y, r * k, fade);
+  const rq = E.outC(clamp(d / .4)); ring(x, y, r * (.6 + 1.9 * rq), ringCol, 7 * (1 - rq) + 1.5, 1 - rq);
+}
+// dark cracks splitting the ground (flattened for perspective), fade after a while
+function groundCracks(x, y, t, h, seed, R = 170, n = 7) {
+  if (t < h) return; const a = 1 - inv(h + 1.4, h + 2.6, t); if (a <= 0) return;
+  const grow = E.outC(inv(h, h + .1, t)), r = rng(seed);
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, .3); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.fillStyle = `rgba(45,20,12,${.35 * a})`; ctx.beginPath(); ctx.ellipse(0, 0, R * .32 * grow, R * .32 * grow, 0, 0, 7); ctx.fill();
+  for (let i = 0; i < n; i++) {
+    let ang = (i / n) * Math.PI * 2 + r() * .6, px = 0, py = 0; const pts = [[0, 0]];
+    for (let j = 0; j < 4; j++) { ang += (r() - .5) * .8; const L = R * (.55 + r() * .55) / 4 * grow; px += Math.cos(ang) * L; py += Math.sin(ang) * L; pts.push([px, py]); }
+    ctx.beginPath(); pts.forEach(([u, v], j) => j ? ctx.lineTo(u, v) : ctx.moveTo(u, v));
+    ctx.strokeStyle = `rgba(35,15,8,${.8 * a})`; ctx.lineWidth = 9; ctx.stroke();
+    ctx.strokeStyle = `rgba(255,220,170,${.25 * a})`; ctx.lineWidth = 2.5; ctx.translate(0, 4); ctx.stroke(); ctx.translate(0, -4);
+  }
+  ctx.restore();
+}
+// chunks of ground thrown up by a heavy impact
+function debris(x, y, t, h, seed, n = 12, col = '#7a4a2c', pow = 1) {
+  const d = t - h; if (d < 0 || d > 1.6) return;
+  const r = rng(seed);
+  for (let i = 0; i < n; i++) {
+    const vx = (r() - .5) * 1100 * pow, vy = -(450 + r() * 800) * pow, sz = 8 + r() * 16, spin = (r() - .5) * 20;
+    const tl = Math.min(d, (vy * -2) / 2600 + .001);
+    const px = x + vx * tl, py = Math.min(y, y + vy * tl + 1300 * tl * tl);
+    alpha(1 - inv(1, 1.6, d), () => withT(px, py, 1, spin * tl, () => poly([[-sz, -sz * .6], [sz * .8, -sz], [sz, sz * .5], [-sz * .5, sz]], col, INK, 3)));
+  }
+}
+// ring of dust rolling out along the ground
+function dustRing(x, y, t, h, R = 320, col = '235,205,170') {
+  const d = t - h; if (d < 0 || d > 1.1) return;
+  const q = E.outC(d / 1.1);
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; circle(x + Math.cos(a) * R * q, y + Math.sin(a) * R * .22 * q - 20, 30 + 50 * q, `rgba(${col},${.5 * (1 - q)})`); }
+}
+// blood pooling under a fallen body
+function bloodPool(x, y, t, h, R = 150) {
+  const k = E.outC(inv(h, h + 2.2, t)); if (k <= 0) return;
+  ctx.fillStyle = '#6e0c10'; ctx.beginPath(); ctx.ellipse(x, y, R * k, R * .24 * k, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(200,40,40,.5)'; ctx.beginPath(); ctx.ellipse(x - R * .2 * k, y - R * .04 * k, R * .45 * k, R * .07 * k, 0, 0, 7); ctx.fill();
+}
+// converging white streaks around a point (manga impact lines), clear in the centre
+function radialLines(cx, cy, a, seed, clear = 260) {
+  if (a <= 0) return; const r = rng(seed);
+  ctx.save(); ctx.globalAlpha *= a;
+  for (let i = 0; i < 70; i++) {
+    const ang = r() * Math.PI * 2, w = .008 + r() * .02, r0 = clear + r() * 220, r1 = 2400;
+    ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
+    ctx.lineTo(cx + Math.cos(ang - w) * r1, cy + Math.sin(ang - w) * r1); ctx.lineTo(cx + Math.cos(ang + w) * r1, cy + Math.sin(ang + w) * r1); ctx.closePath();
+    ctx.fillStyle = '#fffaf2'; ctx.fill();
+  }
+  ctx.restore();
+}
+// RGB split of the whole frame (used for a few frames on the heaviest hits)
+let _fxA = null, _fxB = null;
+function rgbSplit(px) {
+  if (px < .5) return;
+  if (!_fxA) { _fxA = document.createElement('canvas'); _fxA.width = W; _fxA.height = H; _fxB = document.createElement('canvas'); _fxB.width = W; _fxB.height = H; }
+  const src = ctx.canvas, a = _fxA.getContext('2d'), b = _fxB.getContext('2d');
+  for (const [c, col] of [[a, '#ff0000'], [b, '#00ffff']]) { c.globalCompositeOperation = 'source-over'; c.drawImage(src, 0, 0); c.globalCompositeOperation = 'multiply'; c.fillStyle = col; c.fillRect(0, 0, W, H); }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(_fxA, px, 0); ctx.drawImage(_fxB, -px, 0);
+  ctx.restore();
+}
 function ring(x, y, r, col, lw, a = 1) { alpha(a, () => circle(x, y, r, null, col, lw)); }
 function sparks(x, y, k, seed, n = 10, col = '#ffd27a', spread = 120) {
   if (k <= 0 || k >= 1) return; const r = rng(seed);

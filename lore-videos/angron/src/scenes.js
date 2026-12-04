@@ -3,11 +3,33 @@
 let SCENES = [], CAPS = [], BOTS = [], CUES = [], IMPACTS = [], MUSIC = [];
 
 function cue(t, type, g = 1, extra = {}) { CUES.push({ t: +t.toFixed(3), type, g, ...extra }); }
-function impact(t, amp, type = 'impact', g = 1) { IMPACTS.push({ t, amp }); if (type) cue(t, type, g); }
+// o: { zoom, x, y (zoom centre), dir: [dx, dy] shove, frame: true (invert + lines) | 'lines', chroma: px }
+function impact(t, amp, type = 'impact', g = 1, o = {}) { IMPACTS.push({ t, amp, ...o }); if (type) cue(t, type, g); }
 function shakeAt(t) {
   let x = 0, y = 0;
-  for (const im of IMPACTS) { const d = t - im.t; if (d < 0 || d > .7) continue; const k = Math.exp(-d * 9) * im.amp; x += Math.sin(d * 70 + im.t * 13) * k; y += Math.cos(d * 63 + im.t * 7) * k; }
+  for (const im of IMPACTS) {
+    const d = t - im.t; if (d < 0 || d > .7) continue; const k = Math.exp(-d * 9) * im.amp;
+    x += Math.sin(d * 70 + im.t * 13) * k; y += Math.cos(d * 63 + im.t * 7) * k;
+    if (im.dir) { const sh = im.amp * 1.4 * Math.exp(-d * 11) * Math.min(1, d * 40); x += im.dir[0] * sh; y += im.dir[1] * sh; }
+  }
   return [x, y];
+}
+function zoomAt(t) { // quick zoom kick toward the point of impact
+  let k = 0, x = 0, y = 0;
+  for (const im of IMPACTS) { if (!im.zoom) continue; const d = t - im.t; if (d < 0 || d > .9) continue; const z = im.zoom * Math.min(1, d * 30) * Math.exp(-d * 6); k += z; x += (im.x ?? W / 2) * z; y += (im.y ?? H / 2) * z; }
+  return k > 0 ? [x / k, y / k, k] : [W / 2, H / 2, 0];
+}
+function postFX(t) { // impact frames + RGB split, applied over the scene (captions stay clean)
+  let chroma = 0;
+  for (const im of IMPACTS) {
+    const d = t - im.t; if (d < 0 || d > .5) continue;
+    if (im.chroma) chroma = Math.max(chroma, im.chroma * Math.exp(-d * 7));
+    if (!im.frame) continue;
+    const cx = im.x ?? W / 2, cy = im.y ?? H / 2;
+    if (im.frame === true && d < 2 / 30) { ctx.save(); ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+    else if (d < 5.5 / 30 && (im.frame === 'lines' || d >= 2 / 30)) { ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = 'rgba(200,40,40,.55)'; ctx.fillRect(0, 0, W, H); ctx.restore(); radialLines(cx, cy, 1, Math.floor(im.t * 100), 230); }
+  }
+  rgbSplit(chroma);
 }
 function scene(from, to, draw, o = {}) { SCENES.push({ from, to, draw, ...o }); }
 function capGroup(t0, t1, lines) { CAPS.push({ t0, t1, lines }); }
@@ -144,7 +166,7 @@ function buildAll() {
 
   // ================= 3. THE POD =================
   const podFall0 = T.pod + .05, podHit = T.pod + .85;
-  cue(podFall0, 'whoosh', 1.2); impact(podHit, 30, 'boom', 1.3);
+  cue(podFall0, 'whoosh', 1.2); impact(podHit, 30, 'boom', 1.3, { zoom: .08, x: 690, y: 1340, chroma: 8, dir: [0, 1] });
   const slav = ct('c5') - .1;
   cue(slav, 'chain', .7);
   scene(T.pod, T.sold, (t, lt) => {
@@ -171,6 +193,7 @@ function buildAll() {
       const dk = inv(podHit, podHit + 1.2, t);
       if (dk < 1) for (let i = 0; i < 10; i++) { const a = Math.PI + i / 9 * Math.PI; circle(ex + Math.cos(a) * dk * 340, g - 20 + Math.sin(a) * dk * 120, 40 + dk * 60, `rgba(120,85,70,${.6 * (1 - dk)})`); }
       ring(ex, g - 20, E.outC(inv(podHit, podHit + .5, t)) * 520, '#ffd9a0', 10, 1 - inv(podHit, podHit + .5, t));
+      groundCracks(ex, g - 4, t, podHit, 91, 300, 9); debris(ex, g - 20, t, podHit, 92, 16, '#4a2d27', 1.1);
     }
     // child
     const ck = inv(T.pod + 1.6, T.pod + 2.0, t);
@@ -238,12 +261,12 @@ function buildAll() {
   const m2 = hit1 + .72, hit2 = m2 + .36, m3 = hit2 + .62, hit3 = m3 + .52;
   const AST = [[hA, .05], [hB, .05], [hC, .08], [hit1, .1], [hit2, .08], [hit3, .17]];
   cue(T.arena + .1, 'crowd', 1, { dur: T.masters - T.arena });
-  cue(hA - .14, 'whoosh', .5); impact(hA, 8, 'clang', .8);
-  cue(hB - .14, 'whoosh', .5); impact(hB, 8, 'clang', .85);
-  cue(hC - .18, 'whoosh', .8); impact(hC, 16, 'clang', 1); cue(hC + .05, 'thud', .6);
-  cue(m1, 'whoosh', .9); impact(hit1, 24, 'impact', 1.1); cue(hit1, 'thud', .9);
-  cue(m2 + .12, 'chainswing', .9); impact(hit2, 18, 'clang', 1);
-  cue(m3 + .2, 'whoosh', 1.1); impact(hit3, 34, 'impact', 1.3); cue(hit3 + .01, 'snap', .9); cue(hit3 + .35, 'cheer', 1.1);
+  cue(hA - .14, 'whoosh', .5); impact(hA, 8, 'clang', .8, { zoom: .025, x: 560, y: 1140 });
+  cue(hB - .14, 'whoosh', .5); impact(hB, 8, 'clang', .85, { zoom: .025, x: 550, y: 1130 });
+  cue(hC - .18, 'whoosh', .8); impact(hC, 16, 'clang', 1, { zoom: .045, dir: [1, 0], x: 650, y: 1200 }); cue(hC + .05, 'thud', .6);
+  cue(m1, 'whoosh', .9); impact(hit1, 24, 'impact', 1.1, { zoom: .07, dir: [1, 0], x: 740, y: 1170, chroma: 6 }); cue(hit1, 'thud', .9);
+  cue(m2 + .12, 'chainswing', .9); impact(hit2, 18, 'clang', 1, { zoom: .045, x: 760, y: 1200 });
+  cue(m3 + .2, 'whoosh', 1.1); impact(hit3, 36, 'impact', 1.3, { zoom: .13, dir: [1, .35], x: 860, y: 1180, frame: true, chroma: 16 }); cue(hit3 + .01, 'snap', .9); cue(hit3 + .35, 'cheer', 1.1);
   // gladiator channels (flipped figure: positive rot = leaning back, away from Angron)
   const G_X = [[0, 860], [hA - .32, 875], [hA, 720, E.inQ], [hA + .25, 785, E.outC], [hB - .25, 790], [hB, 700, E.inQ], [hB + .2, 760, E.outC], [hC - .1, 750], [hC + .4, 890, E.outC], [m1 - .22, 885], [m1, 915], [hit1, 760, E.inQ], [hit1 + .45, 870, E.outC], [hit2, 870], [hit2 + .4, 895, E.outC], [m3, 885], [hit3, 880]];
   const G_ROT = [[0, 0], [hA - .32, .08], [hA, -.14, E.inQ], [hA + .25, 0], [hB - .25, .06], [hB, -.14, E.inQ], [hB + .2, 0], [hC - .02, .04], [hC + .12, .24, E.outC], [hC + .4, .04], [m1 - .22, 0], [m1, .16], [m1 + .06, -.2, E.outC], [hit1, -.24], [hit1 + .12, .42, E.outC], [hit1 + .5, .1], [hit2, 0], [hit2 + .1, .3, E.outC], [hit2 + .5, .04]];
@@ -254,8 +277,8 @@ function buildAll() {
   // Angron channels (positive rot = leaning into the blow)
   const A_X = [[0, 230], [hA - .4, 300], [hA, 318], [hB, 330], [hC - .15, 330], [hC, 425, E.inQ], [hC + .3, 395, E.outC], [m1, 380], [hit1 - .13, 370], [hit1, 420, E.inQ], [hit1 + .3, 405], [m2 - .1, 340], [m2, 330], [hit2, 350], [m3, 340], [m3 + .22, 330], [hit3, 530, E.io]];
   const A_ROT = [[0, .06], [hA - .1, .06], [hA, -.05], [hA + .2, .04], [hB, -.05], [hB + .2, .04], [hC - .2, -.08], [hC, .2, E.inQ], [hC + .3, .06], [hit1 - .13, -.08], [hit1, .22, E.inQ], [hit1 + .3, .06], [m2 + .2, -.14], [hit2, .12, E.inQ], [hit2 + .3, .04], [m3 + .22, .12], [hit3 - .1, .1], [hit3, .3, E.inQ], [hit3 + .35, .05]];
-  const A_AR = [[0, 25], [hA - .12, 25], [hA, 125, E.outQ], [hA + .2, 60], [hB - .12, 60], [hB, 130, E.outQ], [hB + .2, 70], [hC - .22, 155, E.outC], [hC, 70, E.inQ], [hC + .3, 40], [m1, 30], [hit1 - .13, -45, E.outC], [hit1, 100, E.inQ], [hit1 + .3, 50], [m2, 30], [hit2 + .3, 30], [m3, 40], [m3 + .22, 178, E.outC], [hit3 - .09, 178], [hit3, 95, E.inQ], [hit3 + .15, 60, E.outC], [hit3 + .45, 60], [hit3 + .6, 168, E.back]];
-  const A_AL = [[0, -20], [m2, -20], [m2 + .2, -110, E.outC], [hit2, 95, E.inQ], [hit2 + .3, 30], [m3, -20], [m3 + .22, -40], [m3 + .4, -70], [hit3, -35], [hit3 + .45, -30], [hit3 + .6, -168, E.back]];
+  const A_AR = [[0, 25], [hA - .12, 25], [hA, 125, E.outQ], [hA + .2, 60], [hB - .12, 60], [hB, 130, E.outQ], [hB + .2, 70], [hC - .22, 155, E.outC], [hC, 70, E.inQ], [hC + .3, 40], [m1, 30], [hit1 - .13, -45, E.outC], [hit1, 100, E.inQ], [hit1 + .3, 50], [m2, 30], [hit2 + .3, 30], [m3, 40], [m3 + .22, 178, E.outC], [hit3 - .09, 178], [hit3, 95, E.inQ], [hit3 + .15, 60, E.outC], [hit3 + .45, 60], [hit3 + .6, 142, E.back]];
+  const A_AL = [[0, -20], [m2, -20], [m2 + .2, -110, E.outC], [hit2, 95, E.inQ], [hit2 + .3, 30], [m3, -20], [m3 + .22, -40], [m3 + .4, -70], [hit3, -35], [hit3 + .45, -30], [hit3 + .6, -142, E.back]];
   const A_SY = [[0, 1], [m3, 1], [m3 + .2, .84, E.outC], [m3 + .3, 1.12, E.outC], [hit3 - .1, 1], [hit3, .86, E.inQ], [hit3 + .3, 1, E.back]];
   const ARG = 1480, AS = 1.9;
   const angronPose = (ta) => {
@@ -288,6 +311,10 @@ function buildAll() {
     skidDust(t, hit2 + .02, hit2 + .4, tt => kf(tt, G_X), g, 73);
     // the charge: speed lines behind him
     speedLines(gx + 60, g - 40, -1, 300, inv(m1, m1 + .08, t) * (1 - inv(hit1 - .02, hit1, t)), 75);
+    groundCracks(kf(hC, G_X), g, t0, hC, 81, 120); groundCracks(kf(hit1, G_X), g, t0, hit1, 82, 150);
+    groundCracks(880, g, t0, hit3, 83, 260, 9); groundCracks(530, g + 6, t0, hit3 + .02, 84, 200, 8);
+    bloodPool(1000, g + 10, t0, hit3 + .5, 170);
+    dustRing(530, g, t0, hit3, 380);
     groundShadow(gx, g, 130);
     drawFigSS(glad, gx, gy, S, 1 / Math.sqrt(gsy), gsy, { flip: true, rot: grot });
     if (helmFly > 0) withT(gx + helmFly * 300, gy - 350 - Math.sin(helmFly * Math.PI) * 320 + helmFly * helmFly * 650, S, helmFly * 9, () => { circle(0, 0, 58, '#b8873a', INK, 4); });
@@ -322,11 +349,12 @@ function buildAll() {
     const axeHead = (tt) => { const w = armWorld(P.fig, kf(tt, A_X), P.y, S, 1, kf(tt, A_AR), { rot: kf(tt, A_ROT), sy: P.sy }); return handAt(w, 126 * S); };
     const HITS = [[hA, axeHead(hA), 90], [hB, axeHead(hB), 90], [hC, axeHead(hC), 120], [hit1, axeHead(hit1), 135], [hit2, [shx, shy], 120], [hit3, axeHead(hit3), 200]];
     HITS.forEach(([h, [x, y], r], i) => {
-      impactStar(x, y, r * E.outC(inv(h, h + .07, t0)), 1 - inv(h + .1, h + .35, t0), i === 5 ? '#ffe2b0' : '#fff6d8');
+      impactBurst(x, y, t0, h, r, i === 5 ? '#ff5a3a' : i % 2 ? '#9fd8ff' : '#ffb36b');
       if (i !== 3 && i !== 5) sparks(x, y, inv(h, h + .45, t0), 10 + i, 12, '#ffd27a', 160);
     });
     blood(HITS[3][1][0], HITS[3][1][1], inv(hit1, hit1 + .8, t0), 6, 8, 160);
     blood(HITS[5][1][0], HITS[5][1][1], inv(hit3, hit3 + 1.1, t0), 5, 18, 320);
+    debris(530, g, t0, hit3, 85, 14, '#8a5634', 1.1); debris(880, g, t0, hit3, 86, 8, '#8a5634', .8);
   }, { vig: .5, dust: ['255,225,190', 36] });
   bot(T.arena + .15, hA - .1, 'YEARS LATER', 58);
   bot(m1 - .1, m2 - .05, 'THE CHARGE'); bot(m2, m3 - .05, 'THE CHAIN'); bot(m3, T.masters - .05, 'THE AXE');
@@ -353,7 +381,7 @@ function buildAll() {
   // ================= 6b. THE NAILS =================
   const nailT = ['butcher', 'nails', 'into', 'his', 'skull'].map(w => wt('c10', w));
   nailT.push(ce('c10') + .05);
-  nailT.forEach((nt, i) => impact(nt, 10, 'clink', .9));
+  nailT.forEach((nt, i) => impact(nt, 10, 'clink', .9, { zoom: .03, x: 400, y: 950 }));
   cue(T.surgery + .1, 'drill', .6, { dur: ce('c10') - T.surgery });
   scene(T.surgery, T.pain, (t, lt) => {
     rect(0, 0, W, H, vgrad(0, H, [[0, '#18221f'], [1, '#0a0f0e']]));
@@ -395,7 +423,7 @@ function buildAll() {
   // heartbeat: steady through the pain, racing once the rage takes him
   const beats = []; for (let b = T.pain + .1; b < T.revolt; b += b > rageT ? .4 : .62) beats.push(b);
   beats.forEach(b => cue(b, 'heart', b > rageT ? 1.15 : .8));
-  impact(rageT, 30, 'braam', 1.2); cue(rageT, 'impact', 1);
+  impact(rageT, 30, 'braam', 1.2, { zoom: .1, x: 540, y: 1000, frame: 'lines', chroma: 12 }); cue(rageT, 'impact', 1);
   scene(T.pain, T.revolt, (t, lt) => {
     const rage = inv(rageT, rageT + .25, t);
     // lub-dub envelope locked to the heart cues
@@ -440,7 +468,7 @@ function buildAll() {
 
   // ================= 8. REVOLT =================
   const snapT = ct('c14') + .5, freeT = ct('c15') + .1;
-  impact(snapT, 28, 'snap', 1.2); cue(snapT + .02, 'impact', 1);
+  impact(snapT, 28, 'snap', 1.2, { zoom: .1, x: 540, y: 1150, frame: true, chroma: 10 }); cue(snapT + .02, 'impact', 1);
   cue(freeT, 'gate', .8); cue(freeT + .2, 'roar', 1); cue(ct('c13'), 'crowd', .5, { dur: 2.4 });
   scene(T.revolt, T.mount, (t0, lt) => {
     const t = hitStop(t0, [[snapT, .12]]);
@@ -475,6 +503,7 @@ function buildAll() {
       if (!broke) { ctx.save(); for (let j = 0; j <= 12; j++) { const k = j / 12, x = lerp(hx, sx, k), y = lerp(hy, sy - 90, k) + Math.sin(k * Math.PI) * 40; ctx.beginPath(); ctx.ellipse(x, y, j % 2 ? 14 : 9, j % 2 ? 9 : 14, 0, 0, 7); ctx.strokeStyle = '#a9b2bc'; ctx.lineWidth = 6; ctx.stroke(); } ctx.restore(); }
       else { const q = inv(snapT, snapT + 1.1, t); if (q < 1) for (let j = 0; j < 7; j++) { const a2 = -Math.PI / 2 + (j - 3) * .35 + side * .6; const x = lerp(hx, sx, j / 7) + Math.cos(a2) * q * 300, y = lerp(hy, sy - 90, j / 7) + Math.sin(a2) * q * 300 + q * q * 500; withT(x, y, 1, q * 10 + j, () => { ctx.beginPath(); ctx.ellipse(0, 0, 10, 7, 0, 0, 7); ctx.strokeStyle = '#a9b2bc'; ctx.lineWidth = 5; ctx.stroke(); }); } }
     }
+    groundCracks(540, g, t0, snapT, 95, 260, 9); dustRing(540, g, t0, snapT, 360, '200,120,90');
     if (broke) { const q = inv(snapT, snapT + .5, t); sparks(handPos(-1)[0], handPos(-1)[1], q, 61, 14, '#ffd27a', 180); sparks(handPos(1)[0], handPos(1)[1], q, 62, 14, '#ffd27a', 180); ring(540, g - 360, E.outC(q) * 800, '#ffcf6a', 14 * (1 - q), 1 - q); }
     embers(t, 8, 30, .7);
   }, { vig: .55 });
@@ -596,11 +625,11 @@ function buildAll() {
     alpha(inv(T.hall - .45, T.hall, t), () => rect(0, 0, W, H, '#000'));
   }, { vig: .55 });
   const teleT = ct('c24') + .95;
-  impact(teleT + .4, 22, 'teleport', 1.3); cue(ct('c25') + .3, 'charge', .8);
+  impact(teleT + .4, 22, 'teleport', 1.3, { chroma: 14 }); cue(ct('c25') + .3, 'charge', .8);
 
   // ================= 12. AMONG THE WAR HOUNDS =================
   const off1 = ct('c27') + .1, p1 = off1 + .95, off2 = p1 + .55, p2 = off2 + .55;
-  cue(T.hall + .05, 'shiphum', 1, { dur: T.name - T.hall }); impact(p1, 26, 'punch', 1.2); impact(p2, 26, 'punch', 1.2);
+  cue(T.hall + .05, 'shiphum', 1, { dur: T.name - T.hall }); impact(p1, 26, 'punch', 1.2, { zoom: .08, dir: [1, 0], x: 770, y: 1100, frame: true, chroma: 8 }); impact(p2, 26, 'punch', 1.2, { zoom: .08, dir: [-1, 0], x: 310, y: 1100, chroma: 8 });
   cue(off1 + .3, 'step', .6); cue(off2 + .2, 'step', .6);
   scene(T.hall, T.sons, (t0, lt) => {
     const t = hitStop(t0, [[p1, .1], [p2, .1]]);
@@ -636,8 +665,7 @@ function buildAll() {
     drawFig(hf, 540 + hj, g, 1.9, { rot: hrt });
     if (tagAt) tag('LEGION MASTER GHEER', tagAt[0], tagAt[1]);
     bub.forEach(([bx, by]) => bubble(bx, by, t));
-    impactStar(770, g - 400, 150 * E.outC(inv(p1, p1 + .07, t0)), 1 - inv(p1 + .1, p1 + .35, t0));
-    impactStar(310, g - 400, 150 * E.outC(inv(p2, p2 + .07, t0)), 1 - inv(p2 + .1, p2 + .35, t0));
+    impactBurst(770, g - 400, t0, p1, 150, '#9fd8ff'); impactBurst(310, g - 400, t0, p2, 150, '#9fd8ff');
   }, { vig: .55 });
   bot(p1, off2 + .5, 'THE GREETING'); bot(p2, T.sons - .05, 'THE REPLY');
 
@@ -665,7 +693,7 @@ function buildAll() {
 
   // ================= 14. A NEW NAME =================
   const slam = T.we + .28;
-  cue(slam - .6, 'riser', 1); impact(slam, 34, 'boom', 1.4); cue(slam, 'braam', 1.3);
+  cue(slam - .6, 'riser', 1); impact(slam, 34, 'boom', 1.4, { zoom: .1, x: 540, y: 900, frame: 'lines', chroma: 12 }); cue(slam, 'braam', 1.3);
   scene(T.name, T.we, (t, lt) => {
     hallBG(t);
     // War Hounds banner
@@ -914,9 +942,12 @@ function renderFrame(t) {
   const punch = 1 + .045 * (1 - E.outC(clamp(lt / .4)));
   ctx.save();
   ctx.translate(W / 2 + sx, H / 2 + sy); ctx.scale(punch, punch); ctx.translate(-W / 2, -H / 2);
+  const [zx, zy, zk] = zoomAt(t);
+  if (zk) { ctx.translate(zx, zy); ctx.scale(1 + zk, 1 + zk); ctx.translate(-zx, -zy); }
   s.draw(t, lt);
   if (s.dust) dust(t, 3, s.dust[1], s.dust[0], .45);
   ctx.restore();
+  postFX(t);
   if (!s.noVig) vignette(s.vig ?? .5);
   drawCaptions(t);
 }
