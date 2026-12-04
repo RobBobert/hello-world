@@ -340,27 +340,40 @@ function buildAll() {
   const rageT = ct('c12') + .05;
   const breakT = [ct('c11') + .45, ct('c11') + 1.05, ct('c11') + 1.65];
   breakT.forEach(bt => cue(bt, 'shatter', .7));
-  for (let b = T.pain + .1; b < T.revolt; b += .62) cue(b, 'heart', b > rageT ? 1.1 : .8);
-  impact(rageT, 24, 'braam', 1.2); cue(rageT, 'impact', 1);
+  // heartbeat: steady through the pain, racing once the rage takes him
+  const beats = []; for (let b = T.pain + .1; b < T.revolt; b += b > rageT ? .4 : .62) beats.push(b);
+  beats.forEach(b => cue(b, 'heart', b > rageT ? 1.15 : .8));
+  impact(rageT, 30, 'braam', 1.2); cue(rageT, 'impact', 1);
   scene(T.pain, T.revolt, (t, lt) => {
     const rage = inv(rageT, rageT + .25, t);
-    const beat = Math.pow(Math.max(0, Math.sin((t - T.pain) / .62 * Math.PI)), 8);
+    // lub-dub envelope locked to the heart cues
+    const lb = beats.reduce((m, b) => (t >= b ? b : m), -9), dt = t - lb;
+    const beat = lb < 0 ? 0 : Math.exp(-dt * 9) + (dt > .17 ? .6 * Math.exp(-(dt - .17) * 9) : 0);
     rect(0, 0, W, H, rgrad(540, 1000, 50, 1200, [[0, rage > 0 ? '#9c1c16' : '#4a1412'], [1, '#100405']]));
-    alpha(.25 * beat + .4 * rage, () => rect(0, 0, W, H, rgrad(540, 1000, 0, 900, [[0, 'rgba(255,60,40,.6)'], [1, 'rgba(255,0,0,0)']])));
+    alpha(.3 * beat + .35 * rage, () => rect(0, 0, W, H, rgrad(540, 1000, 0, 900, [[0, 'rgba(255,60,40,.6)'], [1, 'rgba(255,0,0,0)']])));
     if (rage > 0) { for (let i = 0; i < 2; i++) { const q = inv(rageT + i * .18, rageT + .9 + i * .18, t); ring(540, 980, q * 1100, '#ff5a3a', 26 * (1 - q), 1 - q); } embers(t, 7, 60, rage); }
-    const s = 4.0, fx = 540, fy = 1000 + 193 * s;
-    const fig = angronFig({ age: 'adult', mood: rage > 0 ? 'rage' : 'pain', redEyes: rage > 0, aL: -12, aR: 12, nails: 6, nailGlow: .5 + .5 * beat + rage });
-    drawFig(fig, fx, fy + Math.sin(t * 40) * (rage > 0 ? 3 : 1), s, { ow: 5 });
-    // neural fire across the skull
-    const hy = 1000, hr = 60 * s;
-    ctx.save(); ctx.beginPath(); ctx.arc(fx, hy, hr - 6, 0, 7); ctx.clip();
-    const r = rng(3);
-    for (let i = 0; i < 9; i++) {
-      const a0 = (-60 + r() * 120) * D2R; let x = fx + Math.sin(a0) * hr * .9, y = hy - Math.cos(a0) * hr * .9;
-      ctx.beginPath(); ctx.moveTo(x, y);
-      for (let j = 0; j < 6; j++) { x += (r() - .5) * 90; y += 30 + r() * 50; ctx.lineTo(x, y); }
-      ctx.strokeStyle = `rgba(255,${60 + 60 * beat | 0},40,${.25 + .5 * beat + .4 * rage})`; ctx.lineWidth = 6; ctx.shadowColor = '#ff2a1a'; ctx.shadowBlur = 20; ctx.stroke();
+    // trembling: a fine tremor in the pain, a violent shake in the rage, a jolt on every heartbeat
+    const tr = .22 + .78 * rage + .4 * beat;
+    const jx = (noise1(t * 37, 11) - .5) * 2 * 20 * tr, jy = (noise1(t * 41, 12) - .5) * 2 * 12 * tr;
+    const jr = (noise1(t * 29, 13) - .5) * 2 * .02 * tr;
+    const s = 4.0 * (1 + .022 * beat * (1 + rage)), hy0 = 1000;
+    const fx = 540 + jx, fy = hy0 + 193.2 * s + jy; // keep the head centred while he throbs
+    const heave = 1 + .016 * Math.sin((t - T.pain) * (rage > 0 ? 10 : 5.5));
+    // steam boiling off his scalp once the rage hits
+    if (rage > 0) for (let i = 0; i < 12; i++) {
+      const r0 = rng(300 + i), q = ((t - rageT) * (.55 + r0() * .3) + r0()) % 1;
+      const sx2 = 540 + (r0() - .5) * 420 + Math.sin(t * 2 + i) * 30, sy2 = hy0 - 200 - q * 520, sr = 50 + q * 110;
+      circle(sx2, sy2, sr, rgrad(sx2, sy2, 0, sr, [[0, `rgba(255,170,160,${.2 * (1 - q) * rage})`], [1, 'rgba(255,170,160,0)']]));
     }
+    const veinGrow = t < rageT ? .18 + .3 * inv(T.pain, rageT, t) : lerp(.48, 1, E.outC(inv(rageT, rageT + .35, t)));
+    const fig = angronFig({
+      age: 'adult', mood: rage > 0 ? 'rage' : 'pain', redEyes: rage > 0, nails: 6, nailGlow: .45 + .5 * beat + rage,
+      aL: -12 - 8 * rage + (noise1(t * 33, 14) - .5) * 10 * tr, aR: 12 + 8 * rage + (noise1(t * 31, 15) - .5) * 10 * tr,
+      veins: rage > 0 ? .8 + .2 * beat : .3 + .25 * beat,
+      vein: { grow: veinGrow, phase: lb < 0 ? -1 : dt / .5, t },
+    });
+    ctx.save(); ctx.translate(fx, fy); ctx.scale(1, heave); ctx.translate(-fx, -fy);
+    drawFig(fig, fx, fy, s, { rot: jr });
     ctx.restore();
     // feelings that get punished
     const icons = [['heart', 170, 640], ['sun', 910, 600], ['dove', 950, 1080]];
@@ -395,10 +408,13 @@ function buildAll() {
     for (const [sx, sy] of stakes) { rect(sx - 18, sy - 90, 36, 110, '#5b4636'); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(sx - 18, sy - 90, 36, 110); circle(sx, sy - 90, 18, '#7f8892', INK, 3); }
     const up = E.back(inv(snapT, snapT + .3, t));
     const aL = broke ? lerp(-60, -150, up) : -60, aR = broke ? lerp(60, 150, up) : 60;
-    const fig = angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: .8 + .2 * Math.sin(t * 9), aL, aR, shackles: true, lookY: t < ct('c14') ? -1 : 0 });
+    const strain = inv(T.revolt, snapT, t), shk = t < snapT ? .25 + .75 * E.inQ(strain) : .5 * (1 - inv(snapT, snapT + 1.2, t)) + .12;
+    const AX = 540 + (noise1(t * 37, 31) - .5) * 2 * 16 * shk, AY = g + (noise1(t * 41, 32) - .5) * 2 * 6 * shk;
+    const fig = angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: .8 + .2 * Math.sin(t * 9), aL, aR, shackles: true, lookY: t < ct('c14') ? -1 : 0,
+      veins: broke ? 1 : .55 + .45 * strain, vein: { phase: (t * 2.3) % 1, t } });
     groundShadow(540, g, 170);
-    drawFig(fig, 540, g, S);
-    const handPos = (side) => { const h = side < 0 ? fig.geo.handL : fig.geo.handR; return [540 + h[0] * S, g + h[1] * S]; };
+    drawFig(fig, AX, AY, S, { rot: (noise1(t * 29, 33) - .5) * .03 * shk });
+    const handPos = (side) => { const h = side < 0 ? fig.geo.handL : fig.geo.handR; return [AX + h[0] * S, AY + h[1] * S]; };
     for (const [i, side, a] of [[0, -1, aL], [1, 1, aR]]) {
       const [hx, hy] = handPos(side); const [sx, sy] = stakes[i];
       if (!broke) { ctx.save(); for (let j = 0; j <= 12; j++) { const k = j / 12, x = lerp(hx, sx, k), y = lerp(hy, sy - 90, k) + Math.sin(k * Math.PI) * 40; ctx.beginPath(); ctx.ellipse(x, y, j % 2 ? 14 : 9, j % 2 ? 9 : 14, 0, 0, 7); ctx.strokeStyle = '#a9b2bc'; ctx.lineWidth = 6; ctx.stroke(); } ctx.restore(); }
@@ -495,7 +511,7 @@ function buildAll() {
       const offer = inv(ct('c21'), ct('c21') + .4, t);
       const tk = inv(teleT, teleT + .45, t);
       const fig = angronFig({ age: 'adult', mood: refuse ? 'angry' : t > gT ? 'worried' : 'angry', nails: 6, nailGlow: .3, lookY: t > gT && t < landT ? -1 : 0, look: refuse ? -1 : 1,
-        aL: refuse ? 50 : -20, aR: refuse ? -50 : 20, armBehind: refuse ? 'L' : null });
+        aL: refuse ? 50 : -20, aR: refuse ? -50 : 20, armBehind: refuse ? 'L' : null, veins: refuse ? .5 : 0, vein: { phase: (t * 1.6) % 1, t } });
       const ax = refuse ? 480 : 340;
       drawFig(fig, ax, g - tk * 340, 1.8, { flip: refuse, a: 1 - tk });
       if (t > teleT) beam(ax, 1 - inv(teleT + .3, teleT + .9, t), t, 280, '#ffffff');
@@ -555,7 +571,8 @@ function buildAll() {
     const sw1 = inv(p1 - .18, p1, t), sw2 = inv(p2 - .18, p2, t);
     const aR = sw1 > 0 && t < p1 + .4 ? lerp(10, 95, E.outC(sw1)) : 15, aL = sw2 > 0 && t < p2 + .4 ? lerp(-10, -95, E.outC(sw2)) : -15;
     groundShadow(540, g, 160);
-    drawFig(angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: .6 + .3 * Math.sin(t * 8), aR, aL, shackles: true }), 540, g, 1.9);
+    const hj = (noise1(t * 37, 41) - .5) * 2 * 6;
+    drawFig(angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: .6 + .3 * Math.sin(t * 8), aR, aL, shackles: true, veins: .85, vein: { phase: (t * 2) % 1, t } }), 540 + hj, g, 1.9, { rot: (noise1(t * 31, 42) - .5) * .02 });
     if (tagAt) tag('LEGION MASTER GHEER', tagAt[0], tagAt[1]);
     bub.forEach(([bx, by]) => bubble(bx, by, t));
     impactStar(770, g - 400, 140 * E.outC(inv(p1, p1 + .1, t)), 1 - inv(p1 + .1, p1 + .35, t));
@@ -571,7 +588,7 @@ function buildAll() {
     hallBG(t, true);
     // looming primarch
     const eyes = .5 + .5 * inv(ct('c29'), ct('c29') + .3, t);
-    drawFig(angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: eyes, aR: 15, aL: -15 }), 540, 1330, 2.8, { a: .95, outline: '#7a2a2a' });
+    drawFig(angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: eyes, aR: 15, aL: -15, veins: .6 + .4 * eyes, vein: { phase: (t * 1.8) % 1, t } }), 540 + (noise1(t * 30, 51) - .5) * 8, 1330, 2.8, { a: .95, outline: '#7a2a2a' });
     rect(0, 0, W, H, 'rgba(10,8,14,.5)');
     const g = 1580, xs = [140, 400, 680, 940];
     xs.forEach((x, i) => {
@@ -642,7 +659,7 @@ function buildAll() {
   G(ct('c6'), T.arena, grey('THEY SOLD HIM TO THE FIGHTING PITS', ct('c6')), red("OF DESH'EA.", wt('c6', 'of')));
   G(ct('c7'), T.masters, grey('THE CROWD WANTED BLOOD.', ct('c7')), red('HE GAVE THEM RIVERS.', ct('c8')));
   G(ct('c9'), T.pain, grey('HIS MASTERS WANTED MORE.', ct('c9')), red("SO THEY DROVE THE BUTCHER'S NAILS INTO HIS SKULL.", ct('c10')));
-  G(ct('c11'), T.revolt, grey('THE NAILS PUNISHED EVERY FEELING...', ct('c11')), red('EXCEPT RAGE.', ct('c12')));
+  G(ct('c11'), T.revolt, grey('THE NAILS PUNISHED EVERY FEELING...', ct('c11')), { ...red('EXCEPT RAGE.', ct('c12')), shake: 1 });
   G(ct('c13'), ct('c14') - .05, grey('SO HE TURNED THAT RAGE ON HIS MASTERS.', ct('c13')));
   G(ct('c14'), T.mount, grey('HE BROKE HIS CHAINS.', ct('c14')), red('AND FREED HIS BROTHERS AND SISTERS.', ct('c15')));
   G(ct('c16'), T.army, grey('THEY FLED INTO THE MOUNTAINS.', ct('c16')), red('HUNDREDS BECAME FIFTY.', ct('c17')));
@@ -814,7 +831,9 @@ function drawCaptions(t) {
     let y = 250;
     for (const ln of g.lines) {
       const k = inv(ln.t, ln.t + .16, t);
-      const h = capText(ln.text, W / 2, y, ln.text.length > 34 ? 68 : 76, ln.color, { a: k * out, sc: lerp(1.22, 1, E.back(k)) });
+      const j = ln.shake && t > ln.t ? ln.shake * (5 + 12 * Math.exp(-(t - ln.t) * 3)) : 0; // trembling text
+      const jx = (noise1(t * 43, 21) - .5) * 2 * j, jy = (noise1(t * 47, 22) - .5) * 2 * j;
+      const h = capText(ln.text, W / 2 + jx, y + jy, ln.text.length > 34 ? 68 : 76, ln.color, { a: k * out, sc: lerp(1.22, 1, E.back(k)) });
       y += h + 14;
     }
   }

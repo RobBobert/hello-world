@@ -212,6 +212,7 @@ function humanoid(o) {
   if (o.helmet) { o.helmet(f, geo); }
   else {
     f.c(0, headY, hr, skin);
+    if (o.skinDetail) o.skinDetail(f, geo);
     face(f, 0, headY, hr, o);
     if (o.hairFront) o.hairFront(f, geo);
   }
@@ -335,6 +336,8 @@ function angronFig(o = {}) {
       if (!child) { f.d(-hr * .62, g.headY - hr * .52, -hr * .2, g.headY - hr * .78, '#c79a83', 3); f.d(hr * .3, g.headY - hr * .9, hr * .5, g.headY - hr * .62, '#c79a83', 3); }
     },
     headTop: nails > 0 ? (f, g) => nailCrown(f, 0, g.headY, hr, nails, o.nailGlow || 0, o.nailPop) : null,
+    skinDetail: o.veins > 0 ? (f, g) => rageVeins(f, g, o.veins, o.vein || {}) : null,
+    front: o.veins > .35 && !child ? (f, g) => { armVeins(f, g, -1, o.aL ?? -10, o.veins, o.vein || {}); armVeins(f, g, 1, o.aR ?? 10, o.veins, o.vein || {}); } : null,
   });
 }
 // Butcher's Nails: steel spikes driven into the crown of the skull
@@ -348,6 +351,91 @@ function nailCrown(f, x, y, r, n, glow, pop) {
     f.c(tx, ty, r * .1, '#6d7680');
     if (glow > 0) f.glow(c => { c.globalAlpha = glow; c.shadowColor = '#ff2a1a'; c.shadowBlur = 30; c.fillStyle = '#ff4630'; c.beginPath(); c.arc(tx, ty, r * .09, 0, Math.PI * 2); c.fill(); });
   }
+}
+// ----- rage veins -----
+// mix two #rrggbb colours
+function mixHex(a, b, k) { // mix two #rrggbb colours -> #rrggbb
+  const pa = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16)), pb = [1, 3, 5].map(i => parseInt(b.slice(i, i + 2), 16));
+  return '#' + pa.map((v, i) => Math.round(lerp(v, pb[i], clamp(k))).toString(16).padStart(2, '0')).join('');
+}
+// A fixed, seeded vein network in head-normalised coords (head centre 0,0, radius 1). Thick trunks start at
+// the Nail sites and run down over the skull toward the brow; two bulging veins sit on the temples.
+const _veinNets = {};
+function veinNet(seed = 7) {
+  if (_veinNets[seed]) return _veinNets[seed];
+  const r = rng(seed), out = [];
+  const grow = (x, y, a, len, w, depth, t0, bend) => {
+    const n = 5, pts = [[x, y]];
+    for (let i = 0; i < n; i++) { a += bend + (r() - .5) * .38; x += Math.sin(a) * len / n; y += Math.cos(a) * len / n; pts.push([x, y]); }
+    out.push({ pts: smoothPts(pts, 4), w, t0, ph: r() * 6.28 });
+    if (depth <= 0) return;
+    const k = 2 + Math.floor(r() * 2), side = r() < .5 ? -1 : 1;
+    grow(pts[k][0], pts[k][1], a + side * (.55 + r() * .3), len * (.42 + r() * .15), w * .6, depth - 1, t0 + k / n * .55, -side * .06);
+  };
+  for (const deg of [-58, 58, -30, 30, -8, 8]) { // one trunk per Nail
+    const p = deg * D2R;
+    grow(Math.sin(p) * .9, -Math.cos(p) * .9, -p * .25, .56 + r() * .14, .085, Math.abs(deg) < 20 ? 0 : 1, 0, -Math.sign(deg) * .03);
+  }
+  for (const s of [-1, 1]) grow(s * .82, -.5, -s * .1, .7, .115, 1, .1, s * .02); // temple veins
+  return (_veinNets[seed] = out);
+}
+// Catmull-Rom resample so veins curve smoothly instead of zig-zagging
+function smoothPts(pts, sub) {
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    for (let j = 0; j < sub; j++) {
+      const t = j / sub, t2 = t * t, t3 = t2 * t;
+      out.push([0, 1].map(d => .5 * (2 * p1[d] + (-p0[d] + p2[d]) * t + (2 * p0[d] - 5 * p1[d] + 4 * p2[d] - p3[d]) * t2 + (-p0[d] + 3 * p1[d] - 3 * p2[d] + p3[d]) * t3)));
+    }
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+// draw a vein in local coords; cx,cy,R map its normalised points; vis 0..1 = how much of it has grown
+function _vein(c, v, cx, cy, R, vis, amt, o, pass) {
+  const n = v.pts.length - 1, upto = vis * n, t = o.t || 0, ph = o.phase ?? -1;
+  const wob = j => Math.sin(t * 7 + v.ph + j * .35) * .006 * amt; // slow writhing, continuous across joints
+  for (let i = 0; i < Math.ceil(upto); i++) {
+    const k = Math.min(1, upto - i), [x0, y0] = v.pts[i], [xn, yn] = v.pts[i + 1];
+    const x1 = x0 + (xn - x0) * k, y1 = y0 + (yn - y0) * k;
+    const d = v.t0 + (i / n) * (1 - v.t0); // distance from the Nail, 0..1
+    const bump = ph < 0 ? 0 : Math.exp(-Math.pow((d - ph) * 4.5, 2)); // heartbeat pulse travelling outward
+    const w = v.w * (1 - .6 * i / n) * (1 + .75 * bump * amt) * R;
+    const off = pass === 3 ? -w * .22 : 0;
+    c.beginPath(); c.moveTo(cx + (x0 + wob(i)) * R + off, cy + y0 * R + off); c.lineTo(cx + (x1 + wob(i + k)) * R + off, cy + y1 * R + off);
+    if (pass === 0) { c.strokeStyle = `rgba(255,40,20,${.16 * amt})`; c.lineWidth = w * 2.4 + 6; }
+    else if (pass === 1) { c.strokeStyle = '#3a0407'; c.lineWidth = w + 2.4; }
+    else if (pass === 2) { c.strokeStyle = mixHex(mixHex('#9a1f20', '#d9231c', amt), '#ff7650', bump * amt); c.lineWidth = w; }
+    else { c.strokeStyle = `rgba(255,185,155,${.45 + .5 * bump})`; c.lineWidth = w * .3; }
+    c.stroke();
+  }
+}
+// veins over the bare head + reddening skin. o: { grow 0..1, phase 0..1 (pulse position, -1 = none), t }
+function rageVeins(f, g, amt, o = {}) {
+  const net = veinNet(o.seed || 7), R = g.hr, cy = g.headY, grow = o.grow ?? 1;
+  f.glow(c => {
+    c.beginPath(); c.arc(0, cy, R - .6, 0, Math.PI * 2); c.clip();
+    const fl = c.createRadialGradient(0, cy - R * 1.05, R * .1, 0, cy - R * .3, R * 1.35);
+    fl.addColorStop(0, `rgba(205,30,24,${.6 * amt})`); fl.addColorStop(.6, `rgba(205,30,24,${.22 * amt})`); fl.addColorStop(1, 'rgba(205,30,24,0)');
+    c.fillStyle = fl; c.fillRect(-R, cy - R, R * 2, R * 2);
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    for (let pass = amt > .3 ? 0 : 1; pass < 4; pass++)
+      for (const v of net) { const vis = clamp((grow - v.t0) / .45); if (vis > 0) _vein(c, v, 0, cy, R, vis, amt, o, pass); }
+  });
+}
+// two veins running up each forearm from the fist (drawn over the arm)
+const _armVeins = [smoothPts([[.02, .05], [.22, -.12], [.45, .06], [.7, -.08]], 5), smoothPts([[.3, -.06], [.42, -.32], [.6, -.36]], 5)];
+function armVeins(f, g, side, a, amt, o = {}) {
+  const ang = a * D2R, dx = Math.sin(ang), dy = Math.cos(ang), px = -dy, py = dx;
+  const [hx, hy] = side < 0 ? g.handL : g.handR, L = g.armLen, Wd = 27;
+  f.glow(c => {
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    for (let pass = 1; pass < 4; pass++) _armVeins.forEach((pts, j) => {
+      const v = { pts: pts.map(([u, w]) => [(hx - dx * u * L + px * w * Wd * side) / 60, (hy - dy * u * L + py * w * Wd * side) / 60]), w: .06 - j * .02, t0: 0, ph: j * 2 };
+      _vein(c, v, 0, 0, 60, 1, amt, { ...o, phase: o.phase ?? -1 }, pass);
+    });
+  });
 }
 function emperorFig(o = {}) {
   return humanoid({

@@ -4,7 +4,7 @@ A 9:16 Warhammer 40k lore short in the same style as the Sanguinius short: a dis
 map, a legion slider that lands on **XII · Angron / World Eaters**, then his backstory from Nuceria to the
 naming of the World Eaters. It runs 92.9 s at 1080x1920, 30 fps.
 
-Final video: `angron_lore_short.mp4`
+Final video: `angron_lore_short_v2.mp4` (v1 is in git history as `angron_lore_short.mp4`)
 
 ## Rebuild
 
@@ -14,7 +14,7 @@ python3 build_timeline.py                                          # VO sentence
 NODE_PATH=/opt/node-tools/node_modules node render.js --cues-only  # export SFX cues + music sections
 python3 audio.py                                                   # score + SFX + VO mix -> build/mix.wav
 NODE_PATH=/opt/node-tools/node_modules node render.js --workers 4  # frames -> build/video_silent.mp4
-ffmpeg -i build/video_silent.mp4 -i build/mix.wav -c:v copy -c:a aac -b:a 192k -shortest angron_lore_short.mp4
+ffmpeg -i build/video_silent.mp4 -i build/mix.wav -c:v copy -c:a aac -b:a 192k -shortest angron_lore_short_v2.mp4
 ```
 
 Preview single frames with `node render.js --stills 3,12.5,40` (written to `build/stills/`).
@@ -57,3 +57,13 @@ The script stays close to the established story (*The Primarchs* / *Betrayer* / 
 
 The pre-Heresy colours (white with blue) are used for the War Hounds and World Eaters marines. Nuceria's
 position on the galaxy map is stylised.
+
+## Changelog
+
+- **v2**: Rage veins: a fixed, branching vein network drawn on Angron's head (and forearms) so it moves with
+  him. The veins start at the Nails, creep in during the pain beat, then surge, glow and pulse outward on
+  every heartbeat once the rage hits. His skin flushes red from the crown and steam rises off his scalp.
+  He trembles with a fine tremor in the pain, shakes violently in the rage and jolts on each heartbeat,
+  which speeds up from 0.62 s to 0.40 s once the rage takes him. "EXCEPT RAGE." shakes too. The veins and
+  tremor carry into the chain break (he shakes harder until the chains snap), the refusal, the War Hounds
+  hall and the sons scene.
