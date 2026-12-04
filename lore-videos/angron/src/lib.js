@@ -298,6 +298,7 @@ function face(f, x, y, r, o) {
     for (const s of [-1, 1]) {
       f.c(x + s * ex, ey, er, eyeCol, { noOut: true, inkW: 3 });
       if (o.redEyes) f.glow(c => { c.shadowColor = '#ff2a1a'; c.shadowBlur = 26; c.fillStyle = '#ff3b24'; c.beginPath(); c.arc(x + s * ex, ey, er * .95, 0, Math.PI * 2); c.fill(); });
+      else if (o.eyeGlow) f.glow(c => { c.shadowColor = o.eyeGlow; c.shadowBlur = 22; c.fillStyle = o.eyeGlow; c.beginPath(); c.arc(x + s * ex, ey, er * .9, 0, Math.PI * 2); c.fill(); });
       f.c(x + s * ex + lookX, ey + lookY, er * (o.pupil || .5), o.redEyes ? '#5a0a06' : '#2b1a10', { noOut: true, noInk: true });
       f.c(x + s * ex + lookX - er * .2, ey + lookY - er * .22, er * .16, '#fff', { noOut: true, noInk: true });
     }
@@ -402,6 +403,7 @@ function angronFig(o = {}) {
       f.e(-g.sx - 4, g.sy - 4, 30, 22, '#9c7b3a'); f.d(-g.sx - 26, g.sy - 2, -g.sx + 18, g.sy - 2, '#6e5222', 3);
     },
     hairFront: (f, g) => {
+      for (const s of [-1, 1]) f.d(s * g.hr * .18, g.headY - g.hr * .2, s * g.hr * .56, g.headY - g.hr * .27, '#17100f', 6);
       // heavy brow ridge & scars on a shaved head
       if (!child) { f.d(-hr * .62, g.headY - hr * .52, -hr * .2, g.headY - hr * .78, '#c79a83', 3); f.d(hr * .3, g.headY - hr * .9, hr * .5, g.headY - hr * .62, '#c79a83', 3); }
     },
@@ -507,32 +509,90 @@ function armVeins(f, g, side, a, amt, o = {}) {
     });
   });
 }
+// The Emperor: towering, layered gold plate, aquila on the breast, red cape and tabard, laurel wreath.
 function emperorFig(o = {}) {
+  const G1 = '#e9b93f', G2 = '#f8dc7c', G3 = '#b8852b', G4 = '#7e561a', RED = '#b3262c', RED2 = '#6e1016', t = o.t || 0;
   return humanoid({
-    ...o, skin: '#f0d3b4', headR: 60, bodyW: 104, bodyH: 104, legL: 54, armLen: 64, armW: 26, handR: 14, legW: 26, footW: 34,
-    bodyColor: '#e2b13f', legColor: '#c8962c', footColor: '#a87a22', armColor: '#dcaa3a', handColor: '#e7bb4c', mood: o.mood || 'calm',
-    back: (f, g) => { // red cape
-      f.p([[-g.bw / 2 - 6, g.bodyTop + 10], [g.bw / 2 + 6, g.bodyTop + 10], [g.bw / 2 + 26, -6], [-g.bw / 2 - 26, -6]], '#b3262c');
+    ...o, skin: '#f0d3b4', headR: 54, bodyW: 120, bodyH: 126, legL: 80, armLen: 74, armW: 30, handR: 17, legW: 30, footW: 40, legSpread: 18,
+    neck: .55, shoulderDrop: 18, bodyColor: G1, legColor: G3, footColor: G4, armColor: G1, handColor: G3,
+    eyeColor: '#ffd75a', eyeGlow: o.eyeGlow ?? 'rgba(255,215,90,.9)', mood: o.mood || 'calm',
+    back: (f, g) => { // cape: hangs from the shoulders, flares to the ground, hem ripples
+      const top = g.bodyTop + 8, hem = [];
+      for (let i = 0; i <= 8; i++) { const k = i / 8, x = lerp(g.bw / 2 + 58, -g.bw / 2 - 58, k); hem.push([x, -2 + Math.sin(t * 2.4 + k * 6) * 9 + Math.abs(k - .5) * 10]); }
+      f.p([[-g.bw / 2 - 6, top], [g.bw / 2 + 6, top], ...hem], RED);
+      f.p([[-g.bw / 2 + 10, top + 30], [g.bw / 2 - 10, top + 30], ...hem.slice(2, 7).map(([x, y]) => [x * .7, y - 6])], RED2, { noOut: true, noInk: true });
+      for (const k of [.3, .5, .7]) { const x = lerp(g.bw / 2 + 40, -g.bw / 2 - 40, k); f.d(x * .5, top + 40, x, -16, 'rgba(60,8,12,.6)', 3); }
+      f.path(c => { const y0 = g.headY - g.hr * .3, y1 = g.bodyTop + g.bh * .45; c.moveTo(-g.hr - 6, y0); c.lineTo(g.hr + 6, y0); c.quadraticCurveTo(g.hr + 18, y1 - 30, g.hr - 6, y1); c.lineTo(-g.hr + 6, y1); c.quadraticCurveTo(-g.hr - 18, y1 - 30, -g.hr - 6, y0); }, '#17100f'); // long hair
     },
     torso: (f, g) => {
-      f.rr(-g.bw / 2 + 12, g.bodyTop + 14, g.bw - 24, g.bh - 30, 12, '#efc456');
-      f.c(0, g.bodyTop + 40, 12, '#c4252b');
-      f.d(-g.bw / 2 + 12, g.bodyTop + g.bh - 14, g.bw / 2 - 12, g.bodyTop + g.bh - 14, '#a57a1f', 4);
-      f.p([[-g.bw / 2 + 4, g.bodyTop + g.bh - 10], [g.bw / 2 - 4, g.bodyTop + g.bh - 10], [g.bw / 2 + 2, g.bodyTop + g.bh + 26], [-g.bw / 2 - 2, g.bodyTop + g.bh + 26]], '#b3262c');
+      const bt = g.bodyTop, bw = g.bw, bh = g.bh;
+      f.rr(-bw / 2 + 6, bt + 8, bw - 12, bh * .66, 20, G1); // breastplate
+      f.p([[-bw / 2 + 14, bt + 18], [-bw / 2 + 40, bt + 14], [-bw / 2 + 22, bt + bh * .55], [-bw / 2 + 12, bt + bh * .5]], G2, { noOut: true, noInk: true }); // sheen
+      for (let i = 0; i < 3; i++) f.rr(-bw / 2 + 14 + i * 3, bt + bh * .66 + 2 + i * 12, bw - 28 - i * 6, 12, 5, i % 2 ? G1 : G3); // abdomen plates
+      f.rr(-bw / 2, bt + bh - 20, bw, 18, 6, G3); f.c(0, bt + bh - 11, 9, RED, { inkW: 2 }); // belt
+      f.p([[-26, bt + bh - 4], [26, bt + bh - 4], [34, -30], [0, -20], [-34, -30]], RED); // tabard
+      f.d(-22, bt + bh + 4, -29, -32, G2, 3); f.d(22, bt + bh + 4, 29, -32, G2, 3);
+      f.c(0, bt + bh + 28, 9, G1, { inkW: 2 }); f.d(-16, bt + bh + 28, 16, bt + bh + 28, G1, 4);
     },
-    shoulders: (f, g) => { for (const s of [-1, 1]) f.e(s * (g.sx + 4), g.sy - 2, 32, 22, '#efc456'); },
-    hairBack: (f, g) => { f.rr(-g.hr - 6, g.headY - g.hr * .4, g.hr * 2 + 12, g.hr * 1.9, 20, '#1d1517'); },
-    hairFront: (f, g) => {
-      f.path(c => { c.arc(0, g.headY, g.hr + 2, Math.PI * 1.02, Math.PI * 1.98); c.quadraticCurveTo(g.hr * .3, g.headY - g.hr * .55, 0, g.headY - g.hr * .5); c.quadraticCurveTo(-g.hr * .3, g.headY - g.hr * .55, -g.hr, g.headY - g.hr * .2); }, '#1d1517');
-    },
-    headTop: (f, g) => { // laurel / sun crown
-      for (let i = -4; i <= 4; i++) {
-        const a = i * 17 * D2R, bx = Math.sin(a) * g.hr * .98, by = g.headY - Math.cos(a) * g.hr * .98;
-        f.e(bx + Math.sin(a) * 12, by - Math.cos(a) * 12, 9, 17, '#f2c64a', { rot: a });
+    shoulders: (f, g) => {
+      for (const s of [-1, 1]) { // tiered pauldrons
+        const cx = s * (g.sx + 10), cy = g.sy - 4;
+        f.path(c => { c.ellipse(cx, cy + 22, 44, 22, 0, 0, Math.PI); c.closePath(); }, G3);
+        f.path(c => { c.ellipse(cx, cy + 10, 48, 26, 0, Math.PI, 0); c.lineTo(cx + 48, cy + 22); c.lineTo(cx - 48, cy + 22); c.closePath(); }, G1);
+        f.path(c => { c.ellipse(cx, cy - 2, 40, 22, 0, Math.PI, 0); c.closePath(); }, G2);
+        f.c(cx, cy + 4, 9, RED, { inkW: 2 });
+        f.d(cx - 42, cy + 18, cx + 42, cy + 18, G4, 3);
       }
-      f.c(0, g.headY - g.hr - 16, 7, '#c4252b');
+      f.rr(-32, g.bodyTop - 14, 64, 30, 12, G1); f.d(-26, g.bodyTop - 4, 26, -4 + g.bodyTop, G2, 3); // gorget
+    },
+    hairFront: (f, g) => {
+      for (const s of [-1, 1]) f.d(s * g.hr * .18, g.headY - g.hr * .2, s * g.hr * .56, g.headY - g.hr * .27, '#17100f', 6);
+      f.path(c => { c.arc(0, g.headY, g.hr + 2, Math.PI * 1.02, Math.PI * 1.98); c.quadraticCurveTo(g.hr * .35, g.headY - g.hr * .6, 0, g.headY - g.hr * .5); c.quadraticCurveTo(-g.hr * .35, g.headY - g.hr * .6, -g.hr, g.headY - g.hr * .2); }, '#17100f');
+    },
+    hairBack: (f, g) => { for (const s of [-1, 1]) f.path(c => { const x0 = s * (g.hr - 10), y0 = g.headY - g.hr * .2; c.moveTo(x0, y0); c.quadraticCurveTo(s * (g.hr + 22), g.headY + g.hr * .4, s * (g.hr + 8), g.headY + g.hr * 1.15); c.lineTo(s * (g.hr - 16), g.headY + g.hr * .95); c.closePath(); }, '#17100f'); }, // locks resting on the pauldrons
+    front: (f, g) => { // aquila on the breastplate, over the pauldron edges
+      // aquila: two heads, spread wings
+      const bt = g.bodyTop, ay = bt + g.bh * .47;
+      for (const s of [-1, 1]) {
+        f.p([[s * 6, ay - 4], [s * 46, ay - 22], [s * 52, ay - 8], [s * 40, ay - 2], [s * 46, ay + 8], [s * 30, ay + 6], [s * 34, ay + 18], [s * 10, ay + 12]], G4, { inkW: 2 });
+        f.c(s * 11, ay - 16, 8, G4, { inkW: 2 }); f.p([[s * 17, ay - 18], [s * 27, ay - 14], [s * 17, ay - 11]], G2, { noOut: true, inkW: 1.5 });
+      }
+      f.p([[-7, ay - 8], [7, ay - 8], [5, ay + 24], [0, ay + 30], [-5, ay + 24]], G4, { inkW: 2 });
+      f.c(0, ay + 4, 5, RED, { noOut: true, inkW: 1.5 });
+    },
+    headTop: (f, g) => { // laurel wreath: two leafy branches meeting at the brow
+      for (const s of [-1, 1]) for (let i = 0; i < 6; i++) {
+        const a = s * (88 - i * 13) * D2R, rr = g.hr * .9, bx = Math.sin(a) * rr, by = g.headY - Math.cos(a) * rr;
+        for (const o2 of [-1, 1]) f.e(bx + Math.sin(a) * o2 * 7, by - Math.cos(a) * o2 * 7, 6, 14, i % 2 ? G2 : G1, { rot: a + s * Math.PI / 2 + o2 * s * .5, inkW: 2, inkColor: G4 });
+      }
+      f.dpath(c => c.arc(0, g.headY, g.hr * .9, -Math.PI / 2 - 1.55, -Math.PI / 2 + 1.55), G4, 3);
     },
   });
+}
+// radiant halo behind the Emperor's head
+function emperorHalo(x, y, r, t, a = 1) {
+  if (a <= 0) return;
+  alpha(a, () => {
+    circle(x, y, r * 2.1, rgrad(x, y, r * .2, r * 2.1, [[0, 'rgba(255,238,175,.8)'], [.45, 'rgba(255,214,120,.28)'], [1, 'rgba(255,200,100,0)']]));
+    ctx.save(); ctx.translate(x, y); ctx.rotate(t * .22);
+    for (let i = 0; i < 24; i++) { ctx.rotate(Math.PI / 12); ctx.beginPath(); ctx.moveTo(-r * .05, r * .96); ctx.lineTo(r * .05, r * .96); ctx.lineTo(0, r * (i % 2 ? 1.4 : 1.75)); ctx.closePath(); ctx.fillStyle = 'rgba(255,232,160,.6)'; ctx.fill(); }
+    ctx.restore();
+    circle(x, y, r, null, 'rgba(255,244,200,.95)', 7); circle(x, y, r * .8, null, 'rgba(255,226,140,.6)', 3);
+  });
+}
+// golden glow hugging a figure's silhouette
+function figAura(fig, x, y, s, col, blur, o = {}) {
+  ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = blur; drawSil(fig, x, y, s, col, o); ctx.restore();
+}
+// jagged psychic lightning between two points (re-rolled every frame)
+function lightning(x1, y1, x2, y2, seed, a = 1, col = '255,236,160') {
+  if (a <= 0) return; const r = rng(seed), n = 12, pts = [[x1, y1]];
+  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), px = -dy / L, py = dx / L;
+  for (let i = 1; i < n; i++) { const k = i / n, j = (r() - .5) * 90 * Math.sin(k * Math.PI); pts.push([x1 + dx * k + px * j, y1 + dy * k + py * j]); }
+  pts.push([x2, y2]);
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  for (const [w, c] of [[16, `rgba(${col},${.25 * a})`], [7, `rgba(${col},${.8 * a})`], [3, `rgba(255,255,255,${a})`]]) { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); }
+  ctx.restore();
 }
 function marineFig(o = {}) { // War Hounds / pre-Heresy World Eaters: white with blue
   const white = '#e8ebee', blue = '#2f62ad', dark = '#1d3f78';

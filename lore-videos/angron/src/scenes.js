@@ -579,14 +579,16 @@ function buildAll() {
 
   // ================= 11. THE GOLDEN STRANGER =================
   const gT = wt('c20', 'golden') - .3, landT = gT + 1.9;
-  cue(gT, 'shine', 1.1); cue(landT, 'land', .9); cue(ct('c21') + .2, 'hum', .8);
+  cue(gT, 'shine', 1.1); cue(landT, 'land', .9); cue(landT, 'sub', .9); cue(ct('c21') + .2, 'hum', .8);
+  impact(landT, 20, null, 0, { zoom: .05, x: 790, y: 1300, dir: [0, 1], chroma: 6 });
   scene(T.emperor, T.hall, (t, lt) => {
     nightSnowBG(t);
     const g = 1500, EX = 790;
     const beamA = E.io(inv(gT, gT + .6, t));
     const teleT = ct('c24') + .95; // within the teleport section
     const empGone = t > teleT + .5;
-    if (!empGone) beam(EX, beamA * (t > teleT ? 1 - inv(teleT, teleT + .5, t) : 1), t, 330);
+    const beamK = beamA * (t > teleT ? 1 - inv(teleT, teleT + .5, t) : 1);
+    if (!empGone) { godRays(EX, -200, t, beamK); beam(EX, beamK, t, 330); }
     const refuse = t > T.refuse;
     // rebels
     const reb = refuse ? [[250, 1370, 1], [110, 1390, 0], [380, 1400, 2], [40, 1450, 3], [300, 1460, 4]] : [[200, 1370, 1], [90, 1390, 0], [30, 1450, 3]];
@@ -619,10 +621,25 @@ function buildAll() {
       const reach = inv(ct('c21'), ct('c21') + .5, t), raise = inv(ct('c24') + .2, ct('c24') + .6, t);
       const aR = raise > 0 ? lerp(70, 165, E.back(raise)) : lerp(10, 70, E.back(reach));
       if (t > landT - .2) alpha(beamA, () => { ctx.fillStyle = 'rgba(255,230,150,.35)'; ctx.beginPath(); ctx.ellipse(EX, g, 250, 44, 0, 0, 7); ctx.fill(); });
+      // landing: shockwave, snow blown outward, scorched glowing ring
+      if (t > landT) {
+        const lq = t - landT;
+        dustRing(EX, g, t, landT, 420, '255,236,190');
+        alpha(1 - inv(landT, landT + 1.2, t), () => { ctx.beginPath(); ctx.ellipse(EX, g, 120 + lq * 900, 24 + lq * 170, 0, 0, 7); ctx.strokeStyle = 'rgba(255,244,210,.8)'; ctx.lineWidth = 10 * (1 - inv(landT, landT + 1.2, t)) + 1; ctx.stroke(); });
+        for (let i = 0; i < 26; i++) { const r = rng(i * 13 + 2), sd = r() < .5 ? -1 : 1, q = clamp(lq / (.6 + r() * .6)); if (q >= 1) continue; circle(EX + sd * (60 + q * (300 + r() * 380)), g - 20 - Math.sin(q * Math.PI) * (80 + r() * 160), 6 + r() * 8, `rgba(255,255,255,${.9 * (1 - q)})`); }
+      }
       // hologram of the legion behind him when offering
       const holo = inv(ct('c21') + .2, ct('c21') + .9, t) * (1 - inv(T.refuse + .3, T.refuse + .9, t));
       if (holo > 0) alpha(holo * .6, () => { for (let i = 0; i < 5; i++) drawSil(marineFig({}), 600 + i * 95, 1080 + (i % 2) * 40, .75, 'rgba(140,200,255,.8)'); withT(EX, 700, 1, 0, () => legionIcon(LEGIONS[11], 0, 0, 85, { a: 1 })); });
-      drawFig(emperorFig({ aR, aL: -20, mood: 'calm', look: -1 }), EX, ey, 1.9, { flip: true, a: t > teleT + .3 ? 1 - inv(teleT + .3, teleT + .6, t) : 1 });
+      const ea = t > teleT + .3 ? 1 - inv(teleT + .3, teleT + .6, t) : 1;
+      const efig = emperorFig({ aR, aL: -20, mood: 'calm', look: -1, t, eyeGlow: `rgba(255,220,110,${.6 + .4 * beamA})` });
+      const hy = ey + efig.geo.headY * 1.9;
+      emperorHalo(EX, hy, 175, t, ea * (.35 + .65 * beamA));
+      alpha(ea * (.55 + .2 * Math.sin(t * 3)), () => figAura(efig, EX, ey, 1.9, 'rgba(255,214,110,.9)', 60, { flip: true }));
+      drawFig(efig, EX, ey, 1.9, { flip: true, a: ea });
+      // psychic lightning crackles from the raised hand as he takes Angron
+      if (raise > .5 && t < teleT + .4) { const hw = armWorld(efig, EX, ey, 1.9, 1, aR, { flip: true }); const L = efig.geo.armLen * 1.9, hx = hw.x + Math.cos(hw.th) * L, hyy = hw.y + Math.sin(hw.th) * L;
+        for (let k = 0; k < 2; k++) lightning(hx, hyy, hx + (k ? -260 : -120) + Math.sin(t * 40 + k) * 60, hyy - 260 - k * 120, Math.floor(t * 18) * 3 + k, .8 * inv(.5, .8, raise)); }
     }
     // dawn of the massacre
     if (died > 0) {
@@ -884,6 +901,20 @@ function beam(x, a, t, w = 280, col = '#fff1c4') {
     ctx.fillStyle = g; ctx.fillRect(x - w / 2, 0, w, H);
     for (let i = 0; i < 12; i++) { const r = rng(i * 7 + 1), yy = (r() * H - t * 300 * (0.5 + r())) % H; circle(x + (r() - .5) * w * .7, (yy + H) % H, 3 + r() * 4, 'rgba(255,255,255,.8)'); }
   });
+}
+// soft rays fanning down from a point in the sky, slowly sweeping
+function godRays(x, y, t, a, col = '255,236,180', n = 9, spread = .55, len = 2300) {
+  if (a <= 0) return;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < n; i++) {
+    const r = rng(i * 31 + 7), th = Math.PI / 2 + (i / (n - 1) - .5) * spread * 2 + Math.sin(t * .4 + i) * .03, w = .025 + r() * .04;
+    const fl = .55 + .45 * Math.sin(t * (1.3 + r()) + i * 2.1);
+    const g = ctx.createLinearGradient(x, y, x + Math.cos(th) * len, y + Math.sin(th) * len);
+    g.addColorStop(0, `rgba(${col},${.32 * a * fl})`); g.addColorStop(.6, `rgba(${col},${.12 * a * fl})`); g.addColorStop(1, `rgba(${col},0)`);
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(th - w) * len, y + Math.sin(th - w) * len); ctx.lineTo(x + Math.cos(th + w) * len, y + Math.sin(th + w) * len); ctx.closePath();
+    ctx.fillStyle = g; ctx.fill();
+  }
+  ctx.restore();
 }
 function hallBG(t, dark) {
   rect(0, 0, W, H, vgrad(0, H, [[0, '#121722'], [1, '#222a37']]));
