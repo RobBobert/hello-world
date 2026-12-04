@@ -49,7 +49,8 @@ The script stays close to the established story (*The Primarchs* / *Betrayer* / 
 - He broke out with his fellow gladiators and fled into the mountains. The High Riders' armies cut the group
   down to a few dozen. "Hundreds became fifty" is a simplification, and sources give different counts.
 - The Emperor came on the eve of the last battle and offered him the legion. Angron refused, and the Emperor
-  teleported him away. His brothers and sisters died without him.
+  took him off Nuceria anyway (shown as a teleport flash; summaries say "spirited away" more often than
+  "teleported"). His brothers and sisters died without him.
 - He woke on the War Hounds' flagship and killed the officers sent to greet him. The named officer, Legion
   Master Gheer, comes from fandom summaries.
 - His sons took the Nails to be like him, and he renamed the War Hounds the World Eaters.
