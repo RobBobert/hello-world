@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Angron lore short — renderer</title>
+<style>
+  @font-face { font-family: 'Oswald'; font-weight: 500; src: url(../assets/fonts/oswald-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Oswald'; font-weight: 600; src: url(../assets/fonts/oswald-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Oswald'; font-weight: 700; src: url(../assets/fonts/oswald-latin-700-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Anton'; font-weight: 400; src: url(../assets/fonts/anton-latin-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Cinzel'; font-weight: 400; src: url(../assets/fonts/cinzel-latin-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Cinzel'; font-weight: 700; src: url(../assets/fonts/cinzel-latin-700-normal.woff2) format('woff2'); }
+  html, body { margin: 0; background: #000; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="lib.js"></script>
+<script src="scenes.js"></script>
+<script>
+  setCtx(document.getElementById('c').getContext('2d'));
+  // Called by render.js: load fonts + avatar, build the timeline-driven scenes.
+  window.setup = async (timeline, avatarDataUrl) => {
+    await Promise.all([
+      document.fonts.load('700 80px Oswald'), document.fonts.load('600 40px Oswald'), document.fonts.load('400 80px Anton'),
+      document.fonts.load('700 60px Cinzel'), document.fonts.load('400 40px Cinzel'),
+    ]);
+    if (avatarDataUrl) {
+      window.AVATAR = new Image();
+      await new Promise(r => { window.AVATAR.onload = r; window.AVATAR.onerror = r; window.AVATAR.src = avatarDataUrl; });
+    }
+    initTimeline(timeline);
+    buildAll();
+    return { cues: CUES, music: MUSIC, marks: window.T, duration: TL.duration, fps: TL.fps };
+  };
+  window.frameJpeg = (t, q) => { renderFrame(t); return document.getElementById('c').toDataURL('image/jpeg', q); };
+</script>
+</body>
+</html>

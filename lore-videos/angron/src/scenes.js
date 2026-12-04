@@ -1,0 +1,842 @@
+// Scene choreography for "ANGRON" — every time is derived from the voiceover timeline.
+'use strict';
+let SCENES = [], CAPS = [], BOTS = [], CUES = [], IMPACTS = [], MUSIC = [];
+
+function cue(t, type, g = 1, extra = {}) { CUES.push({ t: +t.toFixed(3), type, g, ...extra }); }
+function impact(t, amp, type = 'impact', g = 1) { IMPACTS.push({ t, amp }); if (type) cue(t, type, g); }
+function shakeAt(t) {
+  let x = 0, y = 0;
+  for (const im of IMPACTS) { const d = t - im.t; if (d < 0 || d > .7) continue; const k = Math.exp(-d * 9) * im.amp; x += Math.sin(d * 70 + im.t * 13) * k; y += Math.cos(d * 63 + im.t * 7) * k; }
+  return [x, y];
+}
+function scene(from, to, draw, o = {}) { SCENES.push({ from, to, draw, ...o }); }
+function capGroup(t0, t1, lines) { CAPS.push({ t0, t1, lines }); }
+function bot(t0, t1, text, size = 78) { BOTS.push({ t0, t1, text, size }); }
+
+function buildAll() {
+  SCENES = []; CAPS = []; BOTS = []; CUES = []; IMPACTS = []; MUSIC = [];
+  const T = {};
+  T.slider = 2.4;
+  T.planet = ct('c2') - 0.4;
+  T.pod = ct('c4') - 0.25;
+  T.sold = ct('c6') - 0.25;
+  T.arena = ct('c7') - 0.3;
+  T.masters = ct('c9') - 0.24;
+  T.surgery = ct('c10') - 0.2;
+  T.pain = ct('c11') - 0.3;
+  T.revolt = ct('c13') - 0.35;
+  T.mount = ct('c16') - 0.35;
+  T.army = ct('c18') - 0.3;
+  T.family = ct('c19') - 0.15;
+  T.emperor = ct('c20') - 0.35;
+  T.refuse = ct('c22') - 0.3;
+  T.tele = ct('c24') - 0.3;
+  T.hall = ct('c26') - 0.35;
+  T.sons = ct('c28') - 0.4;
+  T.name = ct('c30') - 0.35;
+  T.we = ct('c31') - 0.1;
+  T.end = ct('c32') - 0.3;
+  T.fin = TL.duration;
+  window.T = T;
+
+  MUSIC = [
+    [0, T.slider, 'alarm'], [T.slider, T.planet, 'slider'], [T.planet, T.pod, 'planet'], [T.pod, T.arena, 'story'],
+    [T.arena, T.masters, 'arena'], [T.masters, T.pain, 'nails'], [T.pain, T.revolt, 'pain'], [T.revolt, T.mount, 'revolt'],
+    [T.mount, T.army, 'snow'], [T.army, T.emperor, 'army'], [T.emperor, T.tele, 'emperor'], [T.tele, T.hall, 'loss'],
+    [T.hall, T.name, 'ship'], [T.name, T.end, 'legion'], [T.end, T.fin, 'end'],
+  ].map(([t0, t1, m]) => ({ t0: +t0.toFixed(3), t1: +t1.toFixed(3), m }));
+
+  // ================= 0. DISTRESS SIGNAL =================
+  const tgt = [742, 1000];
+  for (const t of [0.05, 0.55, 1.05]) cue(t, 'alarm');
+  cue(1.4, 'whoosh', 1); cue(2.32, 'boom', .8);
+  scene(0, T.slider, (t) => {
+    rect(0, 0, W, H, '#06080e'); stars(11, 260, t);
+    const k = inv(1.45, 2.4, t), z = lerp(1, 9, E.inC(k));
+    const px = lerp(W / 2, tgt[0], E.io(Math.min(1, k * 1.6))), py = lerp(H / 2, tgt[1], E.io(Math.min(1, k * 1.6)));
+    save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-px, -py);
+    galaxyMap(t);
+    // reticle
+    const pr = (t * 1.3) % 1;
+    ring(tgt[0], tgt[1], 20 + pr * 80, '#e3342b', 4, 1 - pr);
+    ring(tgt[0], tgt[1], 20 + ((pr + .5) % 1) * 80, '#e3342b', 4, 1 - (pr + .5) % 1);
+    const b = 26, bl = 12; ctx.strokeStyle = '#e3342b'; ctx.lineWidth = 4;
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.beginPath(); ctx.moveTo(tgt[0] + sx * b, tgt[1] + sy * (b - bl)); ctx.lineTo(tgt[0] + sx * b, tgt[1] + sy * b); ctx.lineTo(tgt[0] + sx * (b - bl), tgt[1] + sy * b); ctx.stroke(); }
+    circle(tgt[0], tgt[1], 6, '#ff4436');
+    restore();
+    // title
+    const blink = (Math.floor(t / .5) % 2 === 0) ? 1 : .82;
+    alpha(1 - k * 2, () => {
+      line(90, 610, 990, 610, 'rgba(227,52,43,.8)', 3, 'butt'); line(90, 1330, 990, 1330, 'rgba(227,52,43,.8)', 3, 'butt');
+      capText('DISTRESS SIGNAL', W / 2, 470, 118, '#e3342b', { a: blink });
+      serifText('ASTROPATHIC CHOIR · PRIORITY VERMILION', W / 2, 1380, 28, '#c9a65a', .9, 700, 2);
+    });
+    flash(inv(2.22, 2.4, t), '#fff');
+  });
+
+  // ================= 1. LEGION SLIDER =================
+  const sL = T.slider + .05, sLand = T.slider + 3.8, pStart = 5, pEnd = 31; // lands on index 31 = XII (11 + 20)
+  const sliderP = t => lerp(pStart, pEnd, E.outQuart(inv(sL, sLand, t)));
+  for (let i = pStart + 1; i <= pEnd; i++) { // tick each time an icon passes centre
+    let lo = sL, hi = sLand; for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (sliderP(m) < i - .0001) lo = m; else hi = m; }
+    cue(hi, 'tick', i === pEnd ? 1.2 : .7);
+  }
+  cue(sLand + .02, 'lock', 1); cue(T.planet - .9, 'riser', .9); cue(T.planet, 'boom', 1);
+  scene(T.slider, T.planet, (t) => {
+    rect(0, 0, W, H, '#06080e'); stars(12, 160, t);
+    const p = sliderP(t), cy = 1010, sp = 250;
+    const zk = inv(T.planet - .95, T.planet - .1, t), z = lerp(1, 10, E.inC(zk));
+    save(); ctx.translate(W / 2, cy); ctx.scale(z, z); ctx.translate(-W / 2, -cy);
+    for (let i = Math.floor(p) - 4; i <= Math.ceil(p) + 4; i++) {
+      const L = LEGIONS[((i % 20) + 20) % 20], d = i - p, x = W / 2 + d * sp;
+      const near = Math.max(0, 1 - Math.abs(d)), r = 78 + 52 * E.io(near);
+      const landed = t > sLand && i === pEnd;
+      const a = clamp(1.3 - Math.abs(d) * .32) * (zk > 0 && i !== pEnd ? 1 - zk * 3 : 1);
+      const pulse = landed ? 1 + .06 * Math.sin((t - sLand) * 9) * Math.exp(-(t - sLand) * 1.5) : 1;
+      legionIcon(L, x, cy, r * pulse, { a, ring: near > .5 ? '#e0b23c' : '#8a6a2a', glow: landed ? E.outC(inv(sLand, sLand + .35, t)) : 0 });
+      alpha(a * (landed ? 0 : 1), () => { ctx.font = `600 ${near > .5 ? 40 : 30}px Oswald`; ctx.textAlign = 'center'; ctx.fillStyle = near > .5 ? '#e0b23c' : '#8d8778'; ctx.fillText(L.n, x, cy + r + 52); });
+    }
+    restore();
+    if (t > sLand) {
+      const k1 = inv(sLand + .1, sLand + .35, t), k2 = inv(sLand + .35, sLand + .6, t);
+      alpha(1 - zk * 4, () => {
+        capText('XII · ANGRON', W / 2, cy + 175, 84, CAP_GOLD, { a: k1, sc: lerp(1.3, 1, E.back(k1)) });
+        serifText('THE WORLD EATERS', W / 2, cy + 300, 46, '#e6dfd2', k2, 700, 4);
+      });
+    }
+    flash(E.inQ(inv(T.planet - .3, T.planet, t)) * .95, '#b0121a');
+  });
+
+  // ================= 2. NUCERIA =================
+  scene(T.planet, T.pod, (t, lt) => {
+    rect(0, 0, W, H, '#05070d'); stars(13, 240, t, { drift: 4 });
+    const zk = E.io(inv(ct('c3'), ct('c3') + 3.8, t));
+    const pr = 310 * E.outC(inv(T.planet, T.planet + 1.3, t)) + 10;
+    const pxz = lerp(540, 690, zk), pyz = lerp(1080, 1280, zk), zz = lerp(1, 1.75, zk);
+    save(); ctx.translate(540, 1080); ctx.scale(zz, zz); ctx.translate(-pxz, -pyz);
+    // orbit + moon behind
+    ctx.save(); ctx.translate(540, 1080); ctx.rotate(-.18);
+    ctx.strokeStyle = 'rgba(214,170,74,.55)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(0, 0, pr * 1.55, pr * .42, 0, 0, 7); ctx.stroke();
+    const ma = t * .35 + 2; const mx = Math.cos(ma) * pr * 1.55, my = Math.sin(ma) * pr * .42;
+    ctx.restore();
+    planet(540, 1080, pr, t, { base: ['#c58955', '#7b4527'], land: '#5e341d', seed: 4 });
+    const mpos = [540 + Math.cos(-.18) * mx - Math.sin(-.18) * my, 1080 + Math.sin(-.18) * mx + Math.cos(-.18) * my];
+    if (Math.sin(ma) > 0) planet(mpos[0], mpos[1], 26, t, { base: ['#b8b2a6', '#5e5a55'], land: '#7a756e', seed: 9 });
+    // Desh'ea marker
+    const mk = inv(ct('c3') + .4, ct('c3') + .9, t);
+    if (mk > 0) {
+      const cx = 690, cy2 = 1280 - 40;
+      for (let i = 0; i < 3; i++) { const q = ((t * .8) + i / 3) % 1; ring(cx, cy2, 10 + q * 70, '#e3342b', 3, (1 - q) * mk); }
+      alpha(mk, () => {
+        circle(cx, cy2, 13, '#e3342b', INK, 3); ctx.beginPath(); ctx.ellipse(cx, cy2, 7, 4, 0, 0, 7); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.font = '600 30px Oswald'; ctx.textAlign = 'left'; ctx.fillStyle = '#efe5cf'; ctx.strokeStyle = '#120a08'; ctx.lineWidth = 6; ctx.strokeText("DESH'EA", cx + 26, cy2 - 30); ctx.fillText("DESH'EA", cx + 26, cy2 - 30);
+        line(cx + 8, cy2 - 8, cx + 24, cy2 - 26, '#efe5cf', 2.5);
+      });
+    }
+    restore();
+    // title
+    const tk = inv(ct('c2') - .05, ct('c2') + .35, t), tout = 1 - inv(ct('c3') + .6, ct('c3') + 1.1, t);
+    serifText('NUCERIA', W / 2, 600 + (1 - E.outC(tk)) * 30, 104, '#e8dfcf', tk * tout, 700, 8);
+    serifText('WHERE THE TWELFTH PRIMARCH FELL', W / 2, 690, 30, '#c9a65a', inv(ct('c2') + .3, ct('c2') + .8, t) * tout, 700, 3);
+    flash(1 - inv(T.planet, T.planet + .35, t), '#b0121a');
+  }, { vig: .5 });
+  cue(ct('c2') - .05, 'hit', .6); cue(ct('c3') + .45, 'ping', .7);
+
+  // ================= 3. THE POD =================
+  const podFall0 = T.pod + .05, podHit = T.pod + .85;
+  cue(podFall0, 'whoosh', 1.2); impact(podHit, 30, 'boom', 1.3);
+  const slav = ct('c5') - .1;
+  cue(slav, 'chain', .7);
+  scene(T.pod, T.sold, (t, lt) => {
+    rect(0, 0, W, H, vgrad(0, H * .72, [[0, '#1a1330'], [.55, '#5e2a40'], [1, '#c45a38']]));
+    stars(14, 120, t, { y1: H * .45 });
+    sun(820, 900, 120, '#f1c08a', 'rgba(255,190,140,');
+    mesas(1030, '#3b2232', 21, 190);
+    mesas(1120, '#2b1824', 22, 120, '#1a0e14');
+    rect(0, 1150, W, H - 1150, vgrad(1150, H, [[0, '#4a2d27'], [1, '#22140f']]));
+    line(0, 1152, W, 1152, '#1a0e0c', 5);
+    const g = 1400; // ground line for figures
+    // falling pod
+    const fk = inv(podFall0, podHit, t);
+    const sx = 1100, sy = -150, ex = 690, ey = g - 64;
+    if (t < podHit) {
+      const kk = E.inQ(fk), x = lerp(sx, ex, kk), y = lerp(sy, ey, kk), ang = Math.atan2(ey - sy, ex - sx);
+      for (let i = 0; i < 14; i++) { const q = i / 14, tx = x - Math.cos(ang) * q * 520, ty = y - Math.sin(ang) * q * 520; circle(tx, ty, 34 * (1 - q), `rgba(255,${180 - i * 8},80,${.5 * (1 - q)})`); }
+      withT(x, y, 1.6, ang + Math.PI / 2, () => podShape(0, 0, 1, true));
+    } else {
+      // crater, smoke, pod
+      ctx.fillStyle = '#1e110d'; ctx.beginPath(); ctx.ellipse(ex, g - 6, 250, 44, 0, 0, 7); ctx.fill();
+      withT(ex, g - 84, 1.6, .32, () => podShape(0, 0, 1, false, inv(T.pod + 1.5, T.pod + 1.9, t)));
+      for (let i = 0; i < 7; i++) { const q = ((t - podHit) * .35 + i / 7) % 1; circle(ex - 30 + Math.sin(i * 3 + t) * 30, g - 80 - q * 420, 30 + q * 50, `rgba(70,50,55,${.45 * (1 - q)})`, null); }
+      const dk = inv(podHit, podHit + 1.2, t);
+      if (dk < 1) for (let i = 0; i < 10; i++) { const a = Math.PI + i / 9 * Math.PI; circle(ex + Math.cos(a) * dk * 340, g - 20 + Math.sin(a) * dk * 120, 40 + dk * 60, `rgba(120,85,70,${.6 * (1 - dk)})`); }
+      ring(ex, g - 20, E.outC(inv(podHit, podHit + .5, t)) * 520, '#ffd9a0', 10, 1 - inv(podHit, podHit + .5, t));
+    }
+    // child
+    const ck = inv(T.pod + 1.6, T.pod + 2.0, t);
+    if (ck > 0) {
+      const scared = t > slav + .3;
+      const fig = angronFig({ age: 'child', mood: scared ? 'worried' : 'calm', look: scared ? (Math.sin(t * 4) > 0 ? 1 : -1) : Math.sin(t * 1.3), aL: -14, aR: 14 });
+      groundShadow(390, g, 115);
+      drawFig(fig, 390 - (scared ? E.io(inv(slav + .3, slav + .9, t)) * 40 : 0), g, 1.9 * lerp(.7, 1, E.back(ck)), { a: ck });
+    }
+    // slavers
+    if (t > slav) {
+      const k = E.outC(inv(slav, slav + 1.3, t));
+      const lantern = (f, hx, hy) => { f.limb(hx, hy, hx, hy + 30, 4, '#3a2a20'); f.rr(hx - 14, hy + 30, 28, 34, 6, '#ffcf6a'); f.glow(c => { c.globalAlpha = .45; c.fillStyle = '#ffd27a'; c.beginPath(); c.arc(hx, hy + 47, 60, 0, 7); c.fill(); }); };
+      const chainIt = (f, hx, hy) => propChain(f, hx, hy, hx + 40, hy + 80, 18, 7);
+      drawFig(slaverFig({ aR: 40, step: Math.sin(t * 8 + 2) * (1 - k) }), lerp(1420, 1010, k), g - 50, 1.5, { flip: true });
+      drawFig(slaverFig({ aR: 35, itemR: { fn: lantern }, step: Math.sin(t * 8) * (1 - k) }), lerp(-240, 90, k), g + 20, 1.75);
+      drawFig(slaverFig({ aL: -50, itemL: { fn: chainIt }, step: Math.sin(t * 8 + 1) * (1 - k) }), lerp(1300, 860, k), g + 30, 1.8, { flip: true });
+    }
+    flash(.8 * (1 - inv(podHit, podHit + .35, t)) * (t > podHit ? 1 : 0), '#ffe6c0');
+  }, { vig: .55, dust: ['255,200,170', 30] });
+
+  // ================= 4. SOLD TO THE PITS =================
+  const gate0 = ct('c6') + .6;
+  cue(gate0, 'gate', .9); cue(T.sold + .2, 'chain', .6);
+  scene(T.sold, T.arena, (t, lt) => {
+    desertSky('#8a3a1e', '#d97a3c', '#efa055');
+    sun(250, 420, 110);
+    mesas(1000, '#9a4f2c', 31, 120, '#5a2a18');
+    // arena facade
+    const fy = 560, fh = 680;
+    rect(0, fy, W, fh, vgrad(fy, fy + fh, [[0, '#b77447'], [1, '#8a4f2f']]));
+    line(0, fy, W, fy, INK, 6);
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 7; i++) { const x = 20 + i * 155, y = fy + 50 + r * 230; ctx.fillStyle = '#4a2617'; ctx.beginPath(); ctx.roundRect(x, y, 110, 170, [55, 55, 6, 6]); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); }
+    rect(0, fy + 470, W, 18, '#6e3c22');
+    // banners
+    for (const bx of [170, 910]) { poly([[bx - 60, fy + 30], [bx + 60, fy + 30], [bx + 60, fy + 360], [bx, fy + 320], [bx - 60, fy + 360]], '#5b2d82', INK, 4); circle(bx, fy + 150, 34, '#d8ae3d', INK, 3); }
+    // gate
+    const gx = 540, gw = 400, gy = fy + 230;
+    ctx.fillStyle = '#1b0e09'; ctx.beginPath(); ctx.roundRect(gx - gw / 2, gy, gw, fy + fh - gy, [150, 150, 0, 0]); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.stroke();
+    const lift = E.io(inv(gate0, gate0 + 1.2, t)) * 440;
+    ctx.save(); ctx.beginPath(); ctx.roundRect(gx - gw / 2, gy, gw, fy + fh - gy, [150, 150, 0, 0]); ctx.clip();
+    for (let i = 0; i < 9; i++) line(gx - gw / 2 + 28 + i * 43, gy - lift, gx - gw / 2 + 28 + i * 43, fy + fh - lift, '#5d6168', 10, 'butt');
+    for (let j = 0; j < 6; j++) line(gx - gw / 2, gy + 70 + j * 75 - lift, gx + gw / 2, gy + 70 + j * 75 - lift, '#5d6168', 9, 'butt');
+    ctx.restore();
+    rect(0, fy + fh, W, H - fy - fh, vgrad(fy + fh, H, [[0, '#d9995a'], [1, '#a9653a']]));
+    line(0, fy + fh, W, fy + fh, INK, 5);
+    // walk toward gate
+    const g = 1470, wk = inv(T.sold, T.arena + .2, t);
+    const cx = lerp(110, 360, wk), sxl = lerp(440, 720, wk);
+    groundShadow(cx, g, 110); groundShadow(sxl, g, 125);
+    const child = angronFig({ age: 'child', mood: 'sad', shackles: true, aL: 35, aR: -35, step: Math.sin(t * 7) * .8, lookY: .5 });
+    drawFig(child, cx, g, 1.9);
+    const sl = slaverFig({ aL: -70, step: Math.sin(t * 7 + 1) });
+    drawFig(sl, sxl, g, 1.8);
+    // chain from slaver hand to child's wrists
+    const hand = [sxl + sl.geo.handL[0] * 1.8, g + sl.geo.handL[1] * 1.8];
+    const cw = [cx + (child.geo.handL[0] + child.geo.handR[0]) / 2 * 1.9, g + child.geo.handR[1] * 1.9];
+    ctx.save(); for (let i = 0; i <= 12; i++) { const k = i / 12, x = lerp(cw[0], hand[0], k), y = lerp(cw[1], hand[1], k) + Math.sin(k * Math.PI) * 40; ctx.beginPath(); ctx.ellipse(x, y, i % 2 ? 13 : 8, i % 2 ? 8 : 13, 0, 0, 7); ctx.strokeStyle = '#9aa3ad'; ctx.lineWidth = 6; ctx.stroke(); } ctx.restore();
+  }, { vig: .5, dust: ['255,225,190', 40] });
+
+  // ================= 5. THE ARENA =================
+  const m1 = ce('c8') - .85, m2 = m1 + 1.0, m3 = m2 + 1.05;
+  const hit2 = m2 + .3, hit3 = m3 + .42;
+  cue(T.arena + .1, 'crowd', 1, { dur: T.masters - T.arena });
+  cue(m1, 'whoosh', .7); cue(m1 + .45, 'thud', .7);
+  cue(m2, 'chainswing', .9); impact(hit2, 18, 'clang', 1);
+  cue(m3, 'whoosh', 1); impact(hit3, 30, 'impact', 1.2); cue(hit3 + .35, 'cheer', 1);
+  scene(T.arena, T.masters, (t, lt) => {
+    const excite = .3 + .7 * inv(hit3, hit3 + .3, t) + .3 * inv(ct('c7'), ct('c7') + .4, t);
+    arenaBG(t, { excite });
+    const g = 1480, S = 1.9;
+    // gladiator
+    let gx = 840, gy = g, grot = 0, helmFly = 0;
+    gx = lerp(840, 660, E.inQ(inv(m1, m1 + .45, t))); gx = lerp(gx, 700, inv(m1 + .45, m2, t));
+    const kb = inv(hit3, hit3 + .5, t); if (kb > 0) { gx = lerp(700, 980, E.outC(kb)); grot = E.outC(kb) * 1.45; gy = g - Math.sin(kb * Math.PI) * 140; helmFly = kb; }
+    const shieldOff = t > hit2;
+    const glad = gladiatorFig({ helmOff: helmFly > 0, mood: kb > 0 ? 'pain' : 'angry', aL: shieldOff ? -40 : -25, aR: t < m1 ? 25 + Math.sin(t * 5) * 6 : 70,
+      itemL: shieldOff ? null : { fn: (f, hx, hy) => { f.c(hx - 14, hy - 14, 50, '#b8873a'); f.c(hx - 14, hy - 14, 30, null, { noOut: true, inkColor: '#7a5622', inkW: 5 }); f.c(hx - 14, hy - 14, 10, '#e0c070'); } },
+      itemR: { fn: (f, hx, hy, a, gg) => propSpear(f, hx, hy, a, gg, { abs: t < m1 ? 175 : -90, len: 220, up: .6 }) } });
+    groundShadow(gx, g, 130);
+    drawFig(glad, gx, gy, S, { flip: true, rot: grot });
+    if (helmFly > 0) withT(gx + helmFly * 300, gy - 350 - Math.sin(helmFly * Math.PI) * 320 + helmFly * helmFly * 650, S, helmFly * 9, () => { circle(0, 0, 58, '#b8873a', INK, 4); });
+    if (shieldOff) { const q = inv(hit2, hit2 + .9, t); withT(lerp(gx - 120, 1200, q), g - 300 - Math.sin(q * Math.PI) * 560, S * .95, q * 14, () => { circle(0, 0, 50, '#b8873a', INK, 4); circle(0, 0, 30, null, '#7a5622', 5); }); }
+    // Angron
+    let ax = 280, ay = g, aR = 20, aL = -20, mood = 'angry';
+    const jump = inv(m3, hit3, t);
+    if (t > m1 && t < m2) { aR = 60; aL = -60; }
+    if (t > m2 && t < m3) { const q = inv(m2, hit2, t); aR = lerp(-60, 120, E.outC(q)); }
+    if (jump > 0 && jump < 1) { ax = lerp(280, 440, jump); ay = g - Math.sin(jump * Math.PI) * 260; aR = lerp(175, 120, jump); mood = 'rage'; }
+    if (t >= hit3) { ax = 440; aR = t > hit3 + .5 ? lerp(120, 172, E.back(inv(hit3 + .5, hit3 + .8, t))) : 95; aL = -30; mood = 'rage'; }
+    const axe = { fn: (f, hx, hy, a, gg) => propAxe(f, hx, hy, a, gg, { tilt: 0, len: 110 }) };
+    const fig = angronFig({ age: 'adult', mood, shackles: true, aR, aL, itemR: axe, step: t < m1 ? Math.sin(t * 3) * .2 : 0 });
+    groundShadow(ax, g, 145 * (1 - Math.sin(jump * Math.PI) * .4));
+    drawFig(fig, ax, ay, S);
+    // chain lash on m2
+    if (t > m2 && t < hit2 + .25) {
+      const q = inv(m2, hit2, t), hx = ax + fig.geo.handR[0] * S, hy = ay + fig.geo.handR[1] * S;
+      const tx2 = lerp(hx + 40, gx - 120, E.outC(q)), ty2 = lerp(hy - 180, g - 300, E.outC(q));
+      ctx.save(); for (let i = 0; i <= 14; i++) { const k = i / 14, x = lerp(hx, tx2, k), y = lerp(hy, ty2, k) - Math.sin(k * Math.PI) * 80 * (1 - q); ctx.beginPath(); ctx.ellipse(x, y, i % 2 ? 10 : 7, i % 2 ? 7 : 10, 0, 0, 7); ctx.strokeStyle = '#a9b2bc'; ctx.lineWidth = 5; ctx.stroke(); } ctx.restore();
+    }
+    impactStar(gx - 120, g - 300, 120 * E.outC(inv(hit2, hit2 + .12, t)), 1 - inv(hit2 + .12, hit2 + .35, t));
+    impactStar(660, g - 380, 170 * E.outC(inv(hit3, hit3 + .1, t)), 1 - inv(hit3 + .1, hit3 + .4, t), '#ffe2b0');
+    blood(660, g - 380, inv(hit3, hit3 + 1.1, t), 5, 16, 300);
+    sparks(gx - 120, g - 300, inv(hit2, hit2 + .5, t), 3, 14, '#ffd27a', 170);
+  }, { vig: .5, dust: ['255,225,190', 36] });
+  bot(T.arena + .15, ct('c7') + 1.3, 'YEARS LATER', 58);
+  bot(m1, m2 - .05, 'THE CHARGE'); bot(m2, m3 - .05, 'THE CHAIN'); bot(m3, T.masters - .05, 'THE AXE');
+
+  // ================= 6a. THE MASTERS =================
+  scene(T.masters, T.surgery, (t, lt) => {
+    arenaBG(t, { excite: .6, far: true });
+    rect(0, 0, W, H, 'rgba(30,10,20,.35)');
+    // canopy
+    poly([[60, 540], [1020, 540], [1080, 720], [0, 720]], '#5b2d82', INK, 6);
+    for (let i = 0; i < 14; i++) poly([[i * 80, 720], [i * 80 + 80, 720], [i * 80 + 40, 768]], '#d8ae3d', INK, 3);
+    const g = 1420;
+    const pointK = E.back(inv(T.masters + .35, T.masters + .7, t));
+    drawFig(highRiderFig(1, { aR: 30, aL: -20, mood: 'smug' }), 230, g, 1.55, { flip: false });
+    drawFig(highRiderFig(0, { aR: lerp(10, 120, pointK), aL: -15, mood: 'smug', look: .5, lookY: .8 }), 540, g + 20, 1.7);
+    drawFig(highRiderFig(2, { aL: -40, aR: 20, mood: 'smug', itemL: { fn: (f, hx, hy) => { f.rr(hx - 14, hy - 40, 28, 36, 6, '#d8ae3d'); f.e(hx, hy - 40, 16, 6, '#7a1020'); } } }), 850, g, 1.55, { flip: true });
+    // balcony rail
+    rect(0, 1300, W, 620, vgrad(1300, H, [[0, '#b07a48'], [1, '#6e4426']]));
+    line(0, 1300, W, 1300, INK, 7);
+    for (let i = 0; i < 12; i++) { rect(i * 96 + 20, 1340, 46, 260, '#9b6a3e'); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(i * 96 + 20, 1340, 46, 260); }
+    rect(0, 1290, W, 40, '#d8ae3d'); ctx.strokeRect(0, 1290, W, 40);
+  }, { vig: .55 });
+
+  // ================= 6b. THE NAILS =================
+  const nailT = ['butcher', 'nails', 'into', 'his', 'skull'].map(w => wt('c10', w));
+  nailT.push(ce('c10') + .05);
+  nailT.forEach((nt, i) => impact(nt, 10, 'clink', .9));
+  cue(T.surgery + .1, 'drill', .6, { dur: ce('c10') - T.surgery });
+  scene(T.surgery, T.pain, (t, lt) => {
+    rect(0, 0, W, H, vgrad(0, H, [[0, '#18221f'], [1, '#0a0f0e']]));
+    for (let i = 0; i < 9; i++) line(i * 135, 0, i * 135, H, 'rgba(120,160,150,.07)', 3);
+    for (let j = 0; j < 14; j++) line(0, j * 140, W, j * 140, 'rgba(120,160,150,.07)', 3);
+    // lamp cone
+    alpha(.5 + .05 * Math.sin(t * 30), () => poly([[440, 0], [640, 0], [900, 1500], [180, 1500]], 'rgba(255,240,200,.12)'));
+    rect(420, 0, 240, 40, '#2a3230');
+    // slab
+    poly([[180, 900], [620, 900], [660, 1640], [140, 1640]], '#4b4f4c', INK, 6);
+    const g = 1580, S = 2.0, AX = 400;
+    const pop = nailT.map(nt => E.back(inv(nt, nt + .1, t)));
+    const nailsIn = pop.filter(p => p > 0).length;
+    const fig = angronFig({ age: 'adult', mood: 'pain', aL: -28, aR: 28, nails: 6, nailPop: pop, nailGlow: 0, shackles: true });
+    drawFig(fig, AX, g, S);
+    // straps
+    for (const sy of [g - 270, g - 150]) { rect(170, sy, 460, 40, '#3b2a20'); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(170, sy, 460, 40); circle(AX, sy + 20, 14, '#9aa3ad', INK, 3); }
+    // surgeon + drill
+    const lunge = nailT.reduce((acc, nt) => acc + Math.max(0, 1 - Math.abs(t - nt) * 8), 0);
+    const sx = 860 - lunge * 50;
+    const dA = Math.PI + 34 * D2R, ux = Math.cos(dA), uy = Math.sin(dA);
+    const drill = { fn: (f, hx, hy) => {
+      f.rr(hx - 13, hy - 4, 26, 58, 6, '#3b3f44');
+      f.rr(hx + ux * 62 - 62, hy + uy * 62 - 21, 124, 42, 10, '#7f8892', { rot: dA - Math.PI });
+      f.rr(hx + ux * 160 - 38, hy + uy * 160 - 8, 76, 16, 4, '#c9d0d6', { rot: dA - Math.PI });
+      f.c(hx + ux * 200, hy + uy * 200, 9, '#ff5a3a');
+    } };
+    drawFig(surgeonFig({ aL: -150, aR: -30, itemL: drill }), sx, g + 10, 1.85, { flip: false });
+    const hc = fig.geo.headY, hr0 = fig.geo.hr;
+    for (let i = 0; i < nailT.length; i++) { const k = inv(nailT[i], nailT[i] + .45, t), a = [-58, 58, -34, 34, -12, 12][i] * D2R; sparks(AX + Math.sin(a) * hr0 * 1.3 * S, g + (hc - Math.cos(a) * hr0 * 1.3) * S, k, 40 + i, 12, '#ffcf6a', 150); }
+    const lastNail = nailT.reduce((m, nt) => (t >= nt ? nt : m), -9);
+    flash(.35 * (1 - inv(lastNail, lastNail + .2, t)), '#ff2a1a');
+  }, { vig: .6 });
+
+  // ================= 7. PAIN / RAGE =================
+  const rageT = ct('c12') + .05;
+  const breakT = [ct('c11') + .45, ct('c11') + 1.05, ct('c11') + 1.65];
+  breakT.forEach(bt => cue(bt, 'shatter', .7));
+  for (let b = T.pain + .1; b < T.revolt; b += .62) cue(b, 'heart', b > rageT ? 1.1 : .8);
+  impact(rageT, 24, 'braam', 1.2); cue(rageT, 'impact', 1);
+  scene(T.pain, T.revolt, (t, lt) => {
+    const rage = inv(rageT, rageT + .25, t);
+    const beat = Math.pow(Math.max(0, Math.sin((t - T.pain) / .62 * Math.PI)), 8);
+    rect(0, 0, W, H, rgrad(540, 1000, 50, 1200, [[0, rage > 0 ? '#9c1c16' : '#4a1412'], [1, '#100405']]));
+    alpha(.25 * beat + .4 * rage, () => rect(0, 0, W, H, rgrad(540, 1000, 0, 900, [[0, 'rgba(255,60,40,.6)'], [1, 'rgba(255,0,0,0)']])));
+    if (rage > 0) { for (let i = 0; i < 2; i++) { const q = inv(rageT + i * .18, rageT + .9 + i * .18, t); ring(540, 980, q * 1100, '#ff5a3a', 26 * (1 - q), 1 - q); } embers(t, 7, 60, rage); }
+    const s = 4.0, fx = 540, fy = 1000 + 193 * s;
+    const fig = angronFig({ age: 'adult', mood: rage > 0 ? 'rage' : 'pain', redEyes: rage > 0, aL: -12, aR: 12, nails: 6, nailGlow: .5 + .5 * beat + rage });
+    drawFig(fig, fx, fy + Math.sin(t * 40) * (rage > 0 ? 3 : 1), s, { ow: 5 });
+    // neural fire across the skull
+    const hy = 1000, hr = 60 * s;
+    ctx.save(); ctx.beginPath(); ctx.arc(fx, hy, hr - 6, 0, 7); ctx.clip();
+    const r = rng(3);
+    for (let i = 0; i < 9; i++) {
+      const a0 = (-60 + r() * 120) * D2R; let x = fx + Math.sin(a0) * hr * .9, y = hy - Math.cos(a0) * hr * .9;
+      ctx.beginPath(); ctx.moveTo(x, y);
+      for (let j = 0; j < 6; j++) { x += (r() - .5) * 90; y += 30 + r() * 50; ctx.lineTo(x, y); }
+      ctx.strokeStyle = `rgba(255,${60 + 60 * beat | 0},40,${.25 + .5 * beat + .4 * rage})`; ctx.lineWidth = 6; ctx.shadowColor = '#ff2a1a'; ctx.shadowBlur = 20; ctx.stroke();
+    }
+    ctx.restore();
+    // feelings that get punished
+    const icons = [['heart', 170, 640], ['sun', 910, 600], ['dove', 950, 1080]];
+    icons.forEach(([kind, x, y], i) => {
+      const bt = breakT[i], q = inv(bt, bt + .6, t);
+      const bob = Math.sin(t * 2 + i) * 14, appear = inv(T.pain + .1 + i * .15, T.pain + .4 + i * .15, t);
+      if (q <= 0) feelingIcon(kind, x, y + bob, 115 * E.back(appear), 1);
+      else for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 + i; withT(x + Math.cos(a) * q * 220, y + bob + Math.sin(a) * q * 220 + q * q * 260, 1.6, q * 4 + k, () => poly([[-14, -10], [16, -6], [4, 16]], kind === 'heart' ? '#e8505b' : kind === 'sun' ? '#f2c94c' : '#e9eef2', INK, 3)); }
+      if (q > 0 && q < 1) ring(x, y, q * 200, '#ff4a30', 12 * (1 - q), 1 - q);
+    });
+  }, { vig: .5 });
+
+  // ================= 8. REVOLT =================
+  const snapT = ct('c14') + .5, freeT = ct('c15') + .1;
+  impact(snapT, 28, 'snap', 1.2); cue(snapT + .02, 'impact', 1);
+  cue(freeT, 'gate', .8); cue(freeT + .2, 'roar', 1); cue(ct('c13'), 'crowd', .5, { dur: 2.4 });
+  scene(T.revolt, T.mount, (t, lt) => {
+    arenaBG(t, { excite: t > freeT ? .2 : .8, dusk: true, flee: inv(freeT, freeT + 1.4, t) });
+    const g = 1500, S = 2.0;
+    const broke = t > snapT;
+    // rebels pour in
+    if (t > freeT) {
+      const pos = [[300, 1360, 1], [780, 1360, 2], [130, 1390, 0], [950, 1390, 3], [40, 1440, 4], [1040, 1440, 5]];
+      pos.forEach(([x, y, i]) => {
+        const k = E.outC(inv(freeT + i * .08, freeT + .7 + i * .08, t));
+        const fromX = x < 540 ? -150 : 1230;
+        drawFig(rebelFig(i, { raise: k > .7, aR: k > .7 ? 165 : 30, step: Math.sin(t * 9 + i) * (1 - k), mood: 'angry' }), lerp(fromX, x, k), y, 1.45, { flip: x > 540 });
+      });
+    }
+    // stakes + chains
+    const stakes = [[110, g - 10], [970, g - 10]];
+    for (const [sx, sy] of stakes) { rect(sx - 18, sy - 90, 36, 110, '#5b4636'); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(sx - 18, sy - 90, 36, 110); circle(sx, sy - 90, 18, '#7f8892', INK, 3); }
+    const up = E.back(inv(snapT, snapT + .3, t));
+    const aL = broke ? lerp(-60, -150, up) : -60, aR = broke ? lerp(60, 150, up) : 60;
+    const fig = angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: .8 + .2 * Math.sin(t * 9), aL, aR, shackles: true, lookY: t < ct('c14') ? -1 : 0 });
+    groundShadow(540, g, 170);
+    drawFig(fig, 540, g, S);
+    const handPos = (side) => { const h = side < 0 ? fig.geo.handL : fig.geo.handR; return [540 + h[0] * S, g + h[1] * S]; };
+    for (const [i, side, a] of [[0, -1, aL], [1, 1, aR]]) {
+      const [hx, hy] = handPos(side); const [sx, sy] = stakes[i];
+      if (!broke) { ctx.save(); for (let j = 0; j <= 12; j++) { const k = j / 12, x = lerp(hx, sx, k), y = lerp(hy, sy - 90, k) + Math.sin(k * Math.PI) * 40; ctx.beginPath(); ctx.ellipse(x, y, j % 2 ? 14 : 9, j % 2 ? 9 : 14, 0, 0, 7); ctx.strokeStyle = '#a9b2bc'; ctx.lineWidth = 6; ctx.stroke(); } ctx.restore(); }
+      else { const q = inv(snapT, snapT + 1.1, t); if (q < 1) for (let j = 0; j < 7; j++) { const a2 = -Math.PI / 2 + (j - 3) * .35 + side * .6; const x = lerp(hx, sx, j / 7) + Math.cos(a2) * q * 300, y = lerp(hy, sy - 90, j / 7) + Math.sin(a2) * q * 300 + q * q * 500; withT(x, y, 1, q * 10 + j, () => { ctx.beginPath(); ctx.ellipse(0, 0, 10, 7, 0, 0, 7); ctx.strokeStyle = '#a9b2bc'; ctx.lineWidth = 5; ctx.stroke(); }); } }
+    }
+    if (broke) { const q = inv(snapT, snapT + .5, t); sparks(handPos(-1)[0], handPos(-1)[1], q, 61, 14, '#ffd27a', 180); sparks(handPos(1)[0], handPos(1)[1], q, 62, 14, '#ffd27a', 180); ring(540, g - 360, E.outC(q) * 800, '#ffcf6a', 14 * (1 - q), 1 - q); }
+    embers(t, 8, 30, .7);
+  }, { vig: .55 });
+  bot(snapT, snapT + 1.15, 'THE BREAK');
+
+  // ================= 9. THE MOUNTAINS =================
+  cue(T.mount, 'wind', 1, { dur: T.emperor - T.mount + 9.5 });
+  scene(T.mount, T.army, (t, lt) => {
+    snowBG(t, { cam: lt * 6 });
+    // winding path
+    const pathPt = k => [lerp(-60, 1000, k) + Math.sin(k * 7) * 90, lerp(1740, 1060, k) - Math.sin(k * 3.1) * 60];
+    ctx.strokeStyle = 'rgba(150,165,200,.6)'; ctx.lineWidth = 26; ctx.beginPath(); for (let i = 0; i <= 60; i++) { const [x, y] = pathPt(i / 60); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+    const N = 26, lose = inv(ct('c17') - .1, ct('c17') + 1.6, t);
+    const rr = rng(77);
+    const figs = [];
+    for (let i = 0; i < N; i++) {
+      const k = clamp(.88 - i * .033 + lt * .012), [x, y] = pathPt(k), sc = lerp(.62, .26, k);
+      const survives = i % 4 === 0 || i < 2; const ft = rr();
+      const a = survives ? 1 : 1 - inv(ft * .85, ft * .85 + .15, lose);
+      figs.push([y, () => { if (a > 0) drawSil(i === 0 ? angronFig({ age: 'adult', nails: 6, aR: 10, aL: -10, step: Math.sin(t * 6) }) : rebelFig(i, { cloak: true, step: Math.sin(t * 6 + i), noWeapon: i % 2 === 0, aR: 15 }), x, y, sc, '#262b47', { a }); }]);
+    }
+    figs.sort((p, q) => p[0] - q[0]).forEach(f => f[1]());
+    snow(t, 5, 110, .9);
+  }, { vig: .5 });
+
+  // ================= 10. THE ARMIES / FAMILY =================
+  cue(T.army + .1, 'march', 1, { dur: T.emperor - T.army });
+  scene(T.army, T.family, (t, lt) => {
+    rect(0, 0, W, H, vgrad(0, H, [[0, '#0c1028'], [.5, '#262c52'], [1, '#141830']]));
+    stars(16, 120, t, { y1: 600 });
+    mountainRange(560, '#39426e', 41, 260, '#cfd8ee');
+    mountainRange(760, '#262c4f', 42, 200, '#9aa6c8');
+    // valley full of soldiers with torches
+    const pan = E.io(inv(T.army, T.family, t)) * 140;
+    save(); ctx.translate(0, -pan);
+    rect(0, 820, W, H + 400, vgrad(820, H + 200, [[0, '#2c2a48'], [1, '#17152a']]));
+    for (let row = 0; row < 9; row++) {
+      const y = 900 + row * 120, sc = .32 + row * .07, n = 13 - Math.floor(row / 3);
+      for (let i = 0; i < n + 2; i++) {
+        const x = (i + (row % 2) * .5) * (W / n) - 40 + Math.sin(t * 2 + i + row) * 3;
+        drawSil(soldierFig(i), x, y + Math.sin(t * 4 + i * 1.7 + row) * 3, sc, '#120f22');
+        if ((i + row) % 3 === 0) { const fl = .7 + .3 * Math.sin(t * 13 + i * 3 + row); circle(x + 40 * sc * 2, y - 300 * sc, 40 * sc * fl * 1.6, 'rgba(255,150,60,.25)'); circle(x + 40 * sc * 2, y - 300 * sc, 12 * sc * fl * 1.6, '#ffb04a'); }
+        if ((i + row * 2) % 5 === 0 && row > 1) { const bx = x + 20, by = y - 330 * sc; line(bx, by, bx, y - 60 * sc, '#2a1d14', 5 * sc + 1); poly([[bx, by], [bx + 120 * sc, by + 20 * sc], [bx, by + 70 * sc]], '#5b2d82', INK, 2); }
+      }
+    }
+    restore();
+    snow(t, 6, 80, .7);
+  }, { vig: .55 });
+  scene(T.family, T.emperor, (t, lt) => {
+    snowBG(t, { night: true, cam: 0 });
+    // campfire glow
+    const fl = .8 + .2 * Math.sin(t * 14) + .1 * Math.sin(t * 31);
+    circle(150, 1560, 300 * fl, 'rgba(255,140,60,.16)');
+    const g = 1530;
+    const reb = [[360, 1370, 1], [720, 1370, 2], [180, 1400, 0], [900, 1400, 3], [70, 1450, 4], [1010, 1450, 5]];
+    reb.forEach(([x, y, i]) => drawFig(rebelFig(i, { cloak: true, mood: i % 2 ? 'sad' : 'angry', aR: 20 }), x, y, 1.3, { flip: x > 540 }));
+    groundShadow(540, g, 160, .25);
+    drawFig(angronFig({ age: 'adult', mood: 'angry', nails: 6, nailGlow: .35, aR: 20, aL: -20, itemR: { fn: (f, hx, hy, a, gg) => propAxe(f, hx, hy, a, gg, { tilt: 160, len: 110 }) } }), 540, g, 1.9);
+    // fire
+    line(95, 1650, 205, 1625, '#5b3a22', 18); line(95, 1625, 205, 1650, '#4a2e1a', 18);
+    for (const [dx, h, c] of [[-28, 70, '#e8572a'], [26, 80, '#e8572a'], [0, 120, '#ffb347'], [0, 60, '#fff0a0']]) { const hh = h * fl; ctx.beginPath(); ctx.moveTo(150 + dx - h * .32, 1630); ctx.quadraticCurveTo(150 + dx - h * .3, 1630 - hh * .6, 150 + dx + Math.sin(t * 9 + dx) * 6, 1630 - hh); ctx.quadraticCurveTo(150 + dx + h * .3, 1630 - hh * .6, 150 + dx + h * .32, 1630); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke(); }
+    snow(t, 7, 120, .9);
+  }, { vig: .55 });
+
+  // ================= 11. THE GOLDEN STRANGER =================
+  const gT = wt('c20', 'golden') - .3, landT = gT + 1.9;
+  cue(gT, 'shine', 1.1); cue(landT, 'land', .9); cue(ct('c21') + .2, 'hum', .8);
+  scene(T.emperor, T.hall, (t, lt) => {
+    nightSnowBG(t);
+    const g = 1500, EX = 790;
+    const beamA = E.io(inv(gT, gT + .6, t));
+    const teleT = ct('c24') + .95; // within the teleport section
+    const empGone = t > teleT + .5;
+    if (!empGone) beam(EX, beamA * (t > teleT ? 1 - inv(teleT, teleT + .5, t) : 1), t, 330);
+    const refuse = t > T.refuse;
+    // rebels
+    const reb = refuse ? [[250, 1370, 1], [110, 1390, 0], [380, 1400, 2], [40, 1450, 3], [300, 1460, 4]] : [[200, 1370, 1], [90, 1390, 0], [30, 1450, 3]];
+    const died = inv(ct('c25') + .2, ct('c25') + 1.9, t);
+    const drift = E.io(inv(teleT + .6, teleT + 1.8, t)) * 220;
+    reb.forEach(([x0, y, i], j) => {
+      const x = x0 + drift;
+      const fall = clamp(died * reb.length - j);
+      const fig = rebelFig(i, { cloak: true, mood: t > teleT ? 'sad' : 'angry', aR: 20, lookY: t > teleT && fall === 0 ? -1 : 0 });
+      if (fall <= 0) drawFig(fig, x, y, 1.3);
+      else { drawFig(fig, x - fall * 40, y + fall * 14, 1.3, { rot: -fall * 1.45, a: 1 - fall * .3 }); }
+    });
+    // Angron
+    if (t < teleT + .45) {
+      const offer = inv(ct('c21'), ct('c21') + .4, t);
+      const tk = inv(teleT, teleT + .45, t);
+      const fig = angronFig({ age: 'adult', mood: refuse ? 'angry' : t > gT ? 'worried' : 'angry', nails: 6, nailGlow: .3, lookY: t > gT && t < landT ? -1 : 0, look: refuse ? -1 : 1,
+        aL: refuse ? 50 : -20, aR: refuse ? -50 : 20, armBehind: refuse ? 'L' : null });
+      const ax = refuse ? 480 : 340;
+      drawFig(fig, ax, g - tk * 340, 1.8, { flip: refuse, a: 1 - tk });
+      if (t > teleT) beam(ax, 1 - inv(teleT + .3, teleT + .9, t), t, 280, '#ffffff');
+    } else {
+      // motes rising where he stood
+      const q = inv(teleT + .45, teleT + 3, t); for (let i = 0; i < 18; i++) { const r = rng(i + 5); circle(480 + (r() - .5) * 160, g - 120 - q * 1000 * (.5 + r()), 7 * (1 - q), `rgba(255,240,200,${1 - q})`); }
+    }
+    // Emperor
+    if (!empGone) {
+      const dk = E.outC(inv(gT + .15, landT, t));
+      const ey = lerp(-300, g, dk);
+      const reach = inv(ct('c21'), ct('c21') + .5, t), raise = inv(ct('c24') + .2, ct('c24') + .6, t);
+      const aR = raise > 0 ? lerp(70, 165, E.back(raise)) : lerp(10, 70, E.back(reach));
+      if (t > landT - .2) alpha(beamA, () => { ctx.fillStyle = 'rgba(255,230,150,.35)'; ctx.beginPath(); ctx.ellipse(EX, g, 250, 44, 0, 0, 7); ctx.fill(); });
+      // hologram of the legion behind him when offering
+      const holo = inv(ct('c21') + .2, ct('c21') + .9, t) * (1 - inv(T.refuse + .3, T.refuse + .9, t));
+      if (holo > 0) alpha(holo * .6, () => { for (let i = 0; i < 5; i++) drawSil(marineFig({}), 600 + i * 95, 1080 + (i % 2) * 40, .75, 'rgba(140,200,255,.8)'); withT(EX, 700, 1, 0, () => legionIcon(LEGIONS[11], 0, 0, 85, { a: 1 })); });
+      drawFig(emperorFig({ aR, aL: -20, mood: 'calm', look: -1 }), EX, ey, 1.9, { flip: true, a: t > teleT + .3 ? 1 - inv(teleT + .3, teleT + .6, t) : 1 });
+    }
+    // dawn of the massacre
+    if (died > 0) {
+      alpha(died * .55, () => rect(0, 0, W, H, 'rgba(120,10,10,1)'));
+      for (let i = 0; i < 12; i++) { const x = i * 98 + 20, rise = E.outC(clamp(died * 1.6 - i * .03)); drawSil(soldierFig(i), x, H + 300 - rise * 420, 1.15, '#0d0910'); }
+    }
+    flash(t < teleT + .45 ? E.inQ(inv(teleT + .1, teleT + .45, t)) : 1 - inv(teleT + .45, teleT + 1.2, t), '#fff');
+    snow(t, 8, 110, .85);
+    alpha(inv(T.hall - .45, T.hall, t), () => rect(0, 0, W, H, '#000'));
+  }, { vig: .55 });
+  const teleT = ct('c24') + .95;
+  impact(teleT + .4, 22, 'teleport', 1.3); cue(ct('c25') + .3, 'charge', .8);
+
+  // ================= 12. AMONG THE WAR HOUNDS =================
+  const off1 = ct('c27') + .1, p1 = off1 + .95, off2 = p1 + .55, p2 = off2 + .55;
+  cue(T.hall + .05, 'shiphum', 1, { dur: T.name - T.hall }); impact(p1, 26, 'punch', 1.2); impact(p2, 26, 'punch', 1.2);
+  cue(off1 + .3, 'step', .6); cue(off2 + .2, 'step', .6);
+  scene(T.hall, T.sons, (t, lt) => {
+    hallBG(t);
+    const g = 1500;
+    const scared = inv(p1, p1 + .6, t);
+    const ring4 = [[300, 1330], [780, 1330], [110, 1360], [970, 1360]];
+    ring4.forEach(([x, y], i) => drawFig(marineFig({ aR: 15, aL: -15 }), x + (x < 540 ? -1 : 1) * scared * 70, y, 1.05, { flip: x > 540 }));
+    // officer 1 from the right
+    const o1in = E.outC(inv(off1, off1 + .5, t)), o1fly = inv(p1, p1 + .7, t);
+    let tagAt = null, bub = [];
+    if (o1fly < 1) {
+      const x = lerp(1260, 810, o1in) + E.outC(o1fly) * 650, y = g - Math.sin(o1fly * Math.PI) * 560;
+      drawFig(marineFig({ officer: true, aL: -40, aR: 10 }), x, y, 1.45, { flip: true, rot: o1fly * 8 });
+      if (o1fly === 0 && o1in > .9) { tagAt = [Math.min(x, 820), g - 410]; bub.push([x - 30, g - 530]); }
+    }
+    const o2in = E.outC(inv(off2, off2 + .4, t)), o2fly = inv(p2, p2 + .7, t);
+    if (o2in > 0 && o2fly < 1) {
+      const x = lerp(-200, 275, o2in) - E.outC(o2fly) * 650, y = g - Math.sin(o2fly * Math.PI) * 560;
+      drawFig(marineFig({ officer: true, aR: 40, aL: -10 }), x, y, 1.45, { rot: -o2fly * 8 });
+      if (o2fly === 0 && o2in > .9) bub.push([x + 40, g - 500]);
+    }
+    // Angron
+    const sw1 = inv(p1 - .18, p1, t), sw2 = inv(p2 - .18, p2, t);
+    const aR = sw1 > 0 && t < p1 + .4 ? lerp(10, 95, E.outC(sw1)) : 15, aL = sw2 > 0 && t < p2 + .4 ? lerp(-10, -95, E.outC(sw2)) : -15;
+    groundShadow(540, g, 160);
+    drawFig(angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: .6 + .3 * Math.sin(t * 8), aR, aL, shackles: true }), 540, g, 1.9);
+    if (tagAt) tag('LEGION MASTER GHEER', tagAt[0], tagAt[1]);
+    bub.forEach(([bx, by]) => bubble(bx, by, t));
+    impactStar(770, g - 400, 140 * E.outC(inv(p1, p1 + .1, t)), 1 - inv(p1 + .1, p1 + .35, t));
+    impactStar(310, g - 400, 140 * E.outC(inv(p2, p2 + .1, t)), 1 - inv(p2 + .1, p2 + .35, t));
+  }, { vig: .55 });
+  bot(p1, off2 + .5, 'THE GREETING'); bot(p2, T.sons - .05, 'THE REPLY');
+
+  // ================= 13. THE SONS TAKE THE NAILS =================
+  const sonN = [0, 1, 2, 3].map(i => ct('c28') + .55 + i * .5);
+  sonN.forEach(nt => { impact(nt, 8, 'clink', .8); cue(nt + .12, 'clink', .6); });
+  cue(ct('c29') + .1, 'braam', .7);
+  scene(T.sons, T.name, (t, lt) => {
+    hallBG(t, true);
+    // looming primarch
+    const eyes = .5 + .5 * inv(ct('c29'), ct('c29') + .3, t);
+    drawFig(angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: eyes, aR: 15, aL: -15 }), 540, 1330, 2.8, { a: .95, outline: '#7a2a2a' });
+    rect(0, 0, W, H, 'rgba(10,8,14,.5)');
+    const g = 1580, xs = [140, 400, 680, 940];
+    xs.forEach((x, i) => {
+      const pop = [0, 1, 2].map(j => E.back(inv(sonN[i] + j * .1, sonN[i] + j * .1 + .1, t)));
+      const red = t > sonN[i] + .4;
+      const skin = [SKIN.fair, SKIN.tan, SKIN.pale, SKIN.brown][i];
+      const f = marineFig({ helm: false, skin, nails: 3, nailPop: pop, nailGlow: red ? .9 : 0, mood: red ? 'rage' : 'pain', redEyes: red, aR: 15, aL: -15 });
+      drawFig(f, x, g, 1.22, { flip: x > 540 });
+      circle(x + (x > 540 ? -90 : 90), g - 36, 42, '#e8ebee', INK, 4);
+      sparks(x, g - 320, inv(sonN[i], sonN[i] + .45, t), 90 + i, 12, '#ffcf6a', 120);
+    });
+  }, { vig: .55 });
+
+  // ================= 14. A NEW NAME =================
+  const slam = T.we + .28;
+  cue(slam - .6, 'riser', 1); impact(slam, 34, 'boom', 1.4); cue(slam, 'braam', 1.3);
+  scene(T.name, T.we, (t, lt) => {
+    hallBG(t);
+    // War Hounds banner
+    const bx = 540, by = 640;
+    line(bx - 200, by - 20, bx + 200, by - 20, '#6b5a2a', 12);
+    poly([[bx - 170, by - 20], [bx + 170, by - 20], [bx + 170, by + 420], [bx, by + 360], [bx - 170, by + 420]], '#e8ebee', INK, 5);
+    houndHead(bx, by + 170, 90);
+    for (let row = 0; row < 2; row++) for (let i = 0; i < 5 - row; i++) drawFig(marineFig({ aR: row ? 15 : 150, aL: -15 }), 110 + i * 215 + row * 107, 1420 + row * 160, 1.0 + row * .2, { flip: i > 2 });
+  }, { vig: .55 });
+  scene(T.we, T.end, (t, lt) => {
+    const k = inv(T.we, slam, t);
+    rect(0, 0, W, H, '#5c0a0c');
+    ctx.save(); ctx.translate(540, 900); ctx.rotate(t * .12);
+    for (let i = 0; i < 18; i++) { ctx.rotate(Math.PI / 9); poly([[0, 0], [-90, -1400], [90, -1400]], i % 2 ? 'rgba(160,20,22,.9)' : 'rgba(120,10,14,.9)'); }
+    ctx.restore();
+    circle(540, 900, 420, rgrad(540, 900, 50, 520, [[0, 'rgba(255,90,60,.55)'], [1, 'rgba(255,40,30,0)']]));
+    const sc = t < slam ? lerp(3.2, 1, E.inC(k)) : 1 + .05 * Math.exp(-(t - slam) * 4) * Math.sin((t - slam) * 25);
+    const a = t < slam ? E.outQ(k) : 1;
+    withT(540, 900, sc, 0, () => legionIcon(LEGIONS[11], 0, 0, 230, { a, ring: '#e0b23c' }));
+    const q = inv(slam, slam + .6, t); ring(540, 900, E.outC(q) * 900, '#ffd9a0', 30 * (1 - q), 1 - q);
+    const tk = inv(slam + .1, slam + .4, t);
+    capText('WORLD EATERS', W / 2, 1220, 150, '#f3ede3', { a: tk, sc: lerp(1.4, 1, E.back(tk)), font: 'Anton', weight: 400 });
+    serifText('XII LEGION ASTARTES', W / 2, 1445, 54, '#f3cf6a', inv(slam + .4, slam + .8, t), 700, 5);
+    embers(t, 9, 70, .9);
+    flash(.9 * (1 - inv(slam, slam + .25, t)) * (t > slam ? 1 : 0), '#fff2e0');
+  }, { vig: .45 });
+
+  // ================= 15. END CARD =================
+  cue(T.end, 'endhit', .8);
+  scene(T.end, T.fin, (t, lt) => {
+    rect(0, 0, W, H, '#1c1512');
+    const k1 = inv(ct('c32') - .05, ct('c32') + .2, t), k2 = inv(ct('c33') - .05, ct('c33') + .2, t);
+    capText('HE GAINED A FATHER.', W / 2, 470, 104, '#f3ede3', { a: k1, sc: lerp(1.2, 1, E.back(k1)), font: 'Anton', weight: 400 });
+    capText('AND LOST HIS FAMILY.', W / 2, 590, 104, '#e3342b', { a: k2, sc: lerp(1.2, 1, E.back(k2)), font: 'Anton', weight: 400 });
+    const ak = E.back(inv(T.end + .3, T.end + .7, t));
+    withT(540, 960, ak, 0, () => {
+      circle(0, 0, 232, '#d4a537'); circle(0, 0, 216, '#1c1512');
+      if (window.AVATAR && window.AVATAR.complete) { ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 212, 0, 7); ctx.clip(); ctx.drawImage(window.AVATAR, -240, -240, 480, 480); ctx.restore(); }
+      circle(0, 0, 224, null, '#d4a537', 14);
+    });
+    serifText('@AVANZO.TV', W / 2, 1290, 66, '#efe8dc', inv(T.end + .5, T.end + .8, t), 700, 1);
+    serifText('Should he have died with them?', W / 2, 1410, 46, '#efe8dc', inv(ct('c33') + .4, ct('c33') + .8, t), 700);
+    serifText('Yes or No — Horus Heresy next?', W / 2, 1490, 42, '#d4a537', inv(ct('c33') + .7, ct('c33') + 1.1, t), 700);
+  }, { noVig: true });
+
+  // ================= CAPTIONS =================
+  const G = (t0, t1, ...lines) => capGroup(t0, t1, lines);
+  const grey = (text, t) => ({ text, color: CAP_GREY, t }), red = (text, t) => ({ text, color: CAP_RED, t });
+  G(ct('c1'), T.planet - .55, grey('THEY PUT NAILS IN HIS BRAIN...', ct('c1')), red('AND MADE HIM KILL FOR A CROWD.', wt('c1', 'and')));
+  G(ct('c3'), T.pod, grey('A WORLD RULED BY THE HIGH RIDERS.', ct('c3')), red('WHERE SLAVES BLED FOR SPORT.', wt('c3', 'where')));
+  G(ct('c4'), T.sold, grey('THE CHILD FELL FROM THE STARS.', ct('c4')), red('SLAVERS FOUND HIM FIRST.', ct('c5')));
+  G(ct('c6'), T.arena, grey('THEY SOLD HIM TO THE FIGHTING PITS', ct('c6')), red("OF DESH'EA.", wt('c6', 'of')));
+  G(ct('c7'), T.masters, grey('THE CROWD WANTED BLOOD.', ct('c7')), red('HE GAVE THEM RIVERS.', ct('c8')));
+  G(ct('c9'), T.pain, grey('HIS MASTERS WANTED MORE.', ct('c9')), red("SO THEY DROVE THE BUTCHER'S NAILS INTO HIS SKULL.", ct('c10')));
+  G(ct('c11'), T.revolt, grey('THE NAILS PUNISHED EVERY FEELING...', ct('c11')), red('EXCEPT RAGE.', ct('c12')));
+  G(ct('c13'), ct('c14') - .05, grey('SO HE TURNED THAT RAGE ON HIS MASTERS.', ct('c13')));
+  G(ct('c14'), T.mount, grey('HE BROKE HIS CHAINS.', ct('c14')), red('AND FREED HIS BROTHERS AND SISTERS.', ct('c15')));
+  G(ct('c16'), T.army, grey('THEY FLED INTO THE MOUNTAINS.', ct('c16')), red('HUNDREDS BECAME FIFTY.', ct('c17')));
+  G(ct('c18'), T.emperor, grey("THE HIGH RIDERS' ARMIES CLOSED IN.", ct('c18')), red('ANGRON WOULD DIE WITH HIS FAMILY.', ct('c19')));
+  G(ct('c20'), ct('c21') - .05, grey('ON THE EVE OF THE FINAL BATTLE...', ct('c20')), red('A GOLDEN STRANGER CAME DOWN FROM THE SKY.', wt('c20', 'golden') - .12));
+  G(ct('c21'), T.refuse, grey('HE OFFERED ANGRON A LEGION.', ct('c21')));
+  G(ct('c22'), T.tele, grey('ANGRON REFUSED.', ct('c22')), red('HE WOULD NOT LEAVE THEM.', ct('c23')));
+  G(ct('c24'), T.hall - .4, grey('SO THE EMPEROR TOOK HIM ANYWAY.', ct('c24')), red('HIS BROTHERS AND SISTERS DIED WITHOUT HIM.', ct('c25')));
+  G(ct('c26'), T.sons, grey('HE WOKE AMONG THE WAR HOUNDS...', ct('c26')), red('AND KILLED EVERY OFFICER WHO TRIED TO SPEAK TO HIM.', ct('c27')));
+  G(ct('c28'), T.name, grey('HIS SONS DROVE THE NAILS INTO THEIR OWN SKULLS...', ct('c28')), red('...TO BE LIKE HIM.', ct('c29')));
+  G(ct('c30'), T.we - .02, grey('HE GAVE THEM A NEW NAME.', ct('c30')));
+
+  // a soft whoosh on every hard cut keeps the pacing tight
+  for (const s of SCENES.slice(1)) if (!CUES.some(c => Math.abs(c.t - s.from) < .2)) cue(s.from - .05, 'cut', .5);
+  CUES.sort((a, b) => a.t - b.t);
+}
+
+// ---------- scene-specific drawing ----------
+function galaxyMap(t) {
+  const cx = 540, cy = 970, rx = 480, ry = 300;
+  // warp-storm blotches under
+  const r = rng(5);
+  const blob = (n) => { ctx.beginPath(); for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2; const k = 1 + .14 * (noise1(a * 2.2, 3) - .5) * 2 + .06 * Math.sin(a * 7); const x = cx + Math.cos(a) * rx * k, y = cy + Math.sin(a) * ry * k; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); };
+  blob(120); ctx.fillStyle = rgrad(cx, cy, 50, rx, [[0, '#f1e8d2'], [1, '#d9c9a6']]); ctx.fill(); ctx.strokeStyle = '#7a6440'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.save(); blob(120); ctx.clip();
+  // spiral dust
+  for (let i = 0; i < 380; i++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()); const x = cx + Math.cos(a) * rx * d, y = cy + Math.sin(a) * ry * d; ctx.fillStyle = `rgba(70,50,30,${.15 + r() * .35})`; ctx.fillRect(x, y, 2 + r() * 3, 2 + r() * 3); }
+  ctx.setLineDash([6, 8]); ctx.strokeStyle = 'rgba(110,80,40,.5)'; ctx.lineWidth = 2;
+  for (const s of [.35, .7]) { ctx.beginPath(); ctx.ellipse(cx, cy, rx * s, ry * s, 0, 0, 7); ctx.stroke(); }
+  line(cx - rx, cy, cx + rx, cy, 'rgba(110,80,40,.35)', 2); line(cx, cy - ry, cx, cy + ry, 'rgba(110,80,40,.35)', 2);
+  ctx.setLineDash([]);
+  ctx.restore();
+  ctx.font = '700 22px Cinzel'; ctx.textAlign = 'center'; ctx.fillStyle = '#5a4630';
+  ctx.fillText('SEGMENTUM OBSCURUS', cx - 120, cy - ry * .62); ctx.fillText('SEGMENTUM SOLAR', cx, cy + 6);
+  ctx.fillText('ULTIMA SEGMENTUM', cx + 270, cy + 70); ctx.fillText('PACIFICUS', cx - 330, cy + 30); ctx.fillText('SEGMENTUM TEMPESTUS', cx - 20, cy + ry * .72);
+  circle(cx, cy - 24, 7, '#c99a2e', INK, 2); ctx.font = '700 18px Cinzel'; ctx.fillText('TERRA', cx, cy - 40);
+  // Eye of Terror tag
+  rect(cx - 410, cy - ry + 40, 190, 34, '#3a2a2a'); ctx.font = '700 17px Cinzel'; ctx.fillStyle = '#efe0c8'; ctx.fillText('THE EYE OF TERROR', cx - 315, cy - ry + 63);
+  // warp-storm red blotches around and over the map
+  for (let i = 0; i < 26; i++) {
+    const a = r() * Math.PI * 2, d = .8 + r() * .5, x = cx + Math.cos(a) * rx * d, y = cy + Math.sin(a) * ry * d;
+    const rr = (40 + r() * 90) * (1 + .15 * Math.sin(t * 3 + i));
+    circle(x, y, rr, rgrad(x, y, 0, rr, [[0, 'rgba(200,10,10,.85)'], [.6, 'rgba(170,0,0,.45)'], [1, 'rgba(120,0,0,0)']]));
+  }
+}
+function planet(x, y, r, t, o) {
+  if (r <= 1) return;
+  ctx.save();
+  circle(x, y, r * 1.08, rgrad(x, y, r * .9, r * 1.12, [[0, 'rgba(255,170,100,.35)'], [1, 'rgba(255,170,100,0)']]));
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.clip();
+  rect(x - r, y - r, r * 2, r * 2, rgrad(x - r * .3, y - r * .3, r * .1, r * 1.3, [[0, o.base[0]], [1, o.base[1]]]));
+  const rr = rng(o.seed);
+  for (let i = 0; i < 16; i++) { const px = ((rr() * 2.4 + t * .02) % 2.4 - 1.2) * r + x, py = (rr() * 2 - 1) * r * .85 + y, s = r * (.1 + rr() * .28); ctx.fillStyle = o.land; ctx.beginPath(); ctx.ellipse(px, py, s * 1.6, s * .7, rr(), 0, 7); ctx.fill(); }
+  rect(x - r, y - r, r * 2, r * 2, rgrad(x + r * .55, y + r * .5, r * .2, r * 1.5, [[0, 'rgba(0,0,0,0)'], [.5, 'rgba(0,0,0,.25)'], [1, 'rgba(0,0,0,.85)']]));
+  ctx.restore();
+  circle(x, y, r, null, 'rgba(255,200,150,.35)', 3);
+}
+function podShape(x, y, s, fire, open = 0) {
+  withT(x, y, s, 0, () => {
+    if (fire) circle(0, 40, 60, 'rgba(255,170,80,.6)');
+    ctx.beginPath(); ctx.roundRect(-46, -80, 92, 160, 46); ctx.fillStyle = '#9aa0a8'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 14; ctx.stroke(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
+    rect(-46, 20, 92, 16, '#6c7178');
+    ctx.beginPath(); ctx.ellipse(0, -20, 28, 38 * (1 - open * .7), 0, 0, 7); ctx.fillStyle = '#ffd25a'; ctx.shadowColor = '#ffcc33'; ctx.shadowBlur = 30; ctx.fill(); ctx.shadowBlur = 0; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
+  });
+}
+function arenaBG(t, o = {}) {
+  const { excite = .5, dusk = false, flee = 0 } = o;
+  rect(0, 0, W, H, vgrad(0, 840, dusk ? [[0, '#3a0f14'], [1, '#a2301e']] : [[0, '#a8401f'], [1, '#e48a46']]));
+  sun(820, 380, 80, dusk ? '#f0a070' : '#f6e3b4', dusk ? 'rgba(255,140,100,' : 'rgba(255,220,170,');
+  const tiers = [[520, '#a9673d'], [650, '#b8754a'], [780, '#a9673d']];
+  for (let k = 0; k < 3; k++) {
+    const [y, c] = tiers[k]; rect(0, y, W, 140, c); line(0, y, W, y, INK, 4);
+    const r = rng(100 + k); const n = 26;
+    for (let i = 0; i < n; i++) {
+      const x = i * (W / (n - 1)) + (k % 2) * 18, bob = Math.sin(t * (5 + excite * 6) + i * 1.7 + k) * (3 + excite * 6);
+      const col = ['#4a2a1c', '#5a3424', '#3b2216', '#6a3f2a'][Math.floor(r() * 4)];
+      const hy = y + 30 + bob; ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(x - 20, hy + 12, 40, 70, 12); ctx.fill(); circle(x, hy, 18, col);
+      if (r() < excite * .9) { const up = Math.sin(t * 7 + i) * .3; line(x + 14, hy + 20, x + 26 + up * 10, hy - 30, col, 9); }
+    }
+  }
+  // royal box
+  const bx = 540, by = 560;
+  poly([[bx - 170, by - 60], [bx + 170, by - 60], [bx + 190, by], [bx - 190, by]], '#5b2d82', INK, 4);
+  rect(bx - 170, by, 340, 110, '#3a2230'); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(bx - 170, by, 340, 110);
+  for (let i = 0; i < 3; i++) { const x = bx - 90 + i * 90 + flee * (i - 1) * 240, a = 1 - flee; alpha(a, () => { circle(x, by + 50, 22, '#f3dccb', INK, 3); poly([[x - 16, by + 34], [x + 16, by + 34], [x + 11, by - 4], [x - 11, by - 4]], '#5b2d82', INK, 3); }); }
+  rect(bx - 170, by + 80, 340, 30, '#d8ae3d');
+  // podium wall with gates
+  rect(0, 920, W, 150, '#8f5634'); line(0, 920, W, 920, INK, 5);
+  for (let i = 0; i < 6; i++) { const x = 60 + i * 180; ctx.fillStyle = '#2a140c'; ctx.beginPath(); ctx.roundRect(x, 945, 110, 125, [55, 55, 0, 0]); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); }
+  rect(0, 1070, W, H - 1070, vgrad(1070, H, dusk ? [[0, '#9a4a2c'], [1, '#5e2a18']] : [[0, '#dca064'], [1, '#b06a3a']]));
+  line(0, 1070, W, 1070, INK, 5);
+  const r = rng(9); for (let i = 0; i < 18; i++) { const x = r() * W, y = 1120 + r() * 780; line(x, y, x + 40 + r() * 80, y, 'rgba(90,40,20,.3)', 4); }
+  if (dusk) rect(0, 0, W, H, 'rgba(80,0,10,.18)');
+}
+function snowBG(t, o = {}) {
+  const night = o.night;
+  rect(0, 0, W, H, vgrad(0, H * .8, night ? [[0, '#0b0f26'], [1, '#2b3560']] : [[0, '#141a36'], [.6, '#3b4a7a'], [1, '#8494bf']]));
+  stars(17, 160, t, { y1: 900 });
+  mountainRange(760, night ? '#2a3360' : '#56669a', 51, 380, '#e2e9f6');
+  mountainRange(1000, night ? '#1d2448' : '#3c4a7c', 52, 300, '#c8d3ea');
+  ctx.beginPath(); ctx.moveTo(0, 1180); ctx.quadraticCurveTo(540, 1080, W, 1220); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
+  ctx.fillStyle = vgrad(1100, H, night ? [[0, '#aab6d2'], [1, '#6c7aa0']] : [[0, '#e8eef8'], [1, '#aeb9d4']]); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.stroke();
+}
+function nightSnowBG(t) {
+  rect(0, 0, W, H, vgrad(0, H * .8, [[0, '#070b20'], [1, '#1f2a55']]));
+  stars(18, 260, t, { y1: 1100 });
+  mountainRange(980, '#141a38', 61, 360, '#7a88b4');
+  ctx.beginPath(); ctx.moveTo(0, 1300); ctx.quadraticCurveTo(540, 1240, W, 1320); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
+  ctx.fillStyle = vgrad(1240, H, [[0, '#8e9cc2'], [1, '#4c5880']]); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.stroke();
+}
+function mountainRange(y, col, seed, hgt, cap) {
+  const r = rng(seed); const pts = []; let x = -100;
+  while (x < W + 200) { const w = 160 + r() * 220; pts.push([x + w / 2, y - hgt * (.5 + r() * .5), w]); x += w * .7; }
+  for (const [px, py, w] of pts) {
+    poly([[px - w / 2 - 60, y + 200], [px, py], [px + w / 2 + 60, y + 200]], col, INK, 4);
+    const cy = py + (y - py) * .3; poly([[px - (cy - py) * .9, cy], [px, py], [px + (cy - py) * .9, cy], [px + (cy - py) * .3, cy - 14], [px - (cy - py) * .2, cy + 6]], cap, INK, 3);
+  }
+}
+function beam(x, a, t, w = 280, col = '#fff1c4') {
+  if (a <= 0) return;
+  alpha(a, () => {
+    const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+    g.addColorStop(0, 'rgba(255,240,200,0)'); g.addColorStop(.3, 'rgba(255,240,200,.45)'); g.addColorStop(.5, 'rgba(255,250,235,.85)'); g.addColorStop(.7, 'rgba(255,240,200,.45)'); g.addColorStop(1, 'rgba(255,240,200,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - w / 2, 0, w, H);
+    for (let i = 0; i < 12; i++) { const r = rng(i * 7 + 1), yy = (r() * H - t * 300 * (0.5 + r())) % H; circle(x + (r() - .5) * w * .7, (yy + H) % H, 3 + r() * 4, 'rgba(255,255,255,.8)'); }
+  });
+}
+function hallBG(t, dark) {
+  rect(0, 0, W, H, vgrad(0, H, [[0, '#121722'], [1, '#222a37']]));
+  // window
+  ctx.save(); ctx.beginPath(); ctx.roundRect(260, 180, 560, 760, [280, 280, 10, 10]); ctx.clip(); rect(0, 0, W, H, '#05070d'); stars(19, 120, t, { drift: 10 }); planet(700, 900, 260, t, { base: ['#c58955', '#7b4527'], land: '#5e341d', seed: 4 }); ctx.restore();
+  ctx.beginPath(); ctx.roundRect(260, 180, 560, 760, [280, 280, 10, 10]); ctx.strokeStyle = '#3d4757'; ctx.lineWidth = 26; ctx.stroke(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
+  line(540, 180, 540, 940, '#3d4757', 14); line(260, 560, 820, 560, '#3d4757', 14);
+  for (const x of [60, 1020]) { rect(x - 60, 0, 120, 1300, vgrad(0, 1300, [[0, '#2b3442'], [1, '#384354']])); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(x - 60, -10, 120, 1310); for (let j = 0; j < 9; j++) circle(x, 80 + j * 140, 8, '#56637a', INK, 2); }
+  rect(0, 1280, W, H - 1280, vgrad(1280, H, [[0, '#2a323f'], [1, '#141920']])); line(0, 1280, W, 1280, INK, 5);
+  for (let i = -6; i <= 6; i++) line(540 + i * 60, 1280, 540 + i * 260, H, 'rgba(120,150,190,.15)', 3);
+  for (let j = 0; j < 6; j++) { const y = 1280 + Math.pow(j / 6, 1.6) * 640; line(0, y, W, y, 'rgba(120,150,190,.12)', 3); }
+  if (dark) rect(0, 0, W, H, 'rgba(0,0,0,.3)');
+}
+function tag(text, x, y) {
+  ctx.font = '600 38px Oswald'; const w = ctx.measureText(text).width + 36;
+  rect(x - w / 2, y - 28, w, 56, 'rgba(20,14,10,.88)'); ctx.strokeStyle = CAP_GOLD; ctx.lineWidth = 3; ctx.strokeRect(x - w / 2, y - 28, w, 56);
+  ctx.fillStyle = CAP_GOLD; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y + 1);
+}
+function bubble(x, y, t) {
+  ctx.beginPath(); ctx.roundRect(x - 70, y - 40, 140, 80, 30); ctx.moveTo(x - 10, y + 40); ctx.lineTo(x + 10, y + 70); ctx.lineTo(x + 20, y + 40);
+  ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
+  for (let i = 0; i < 3; i++) circle(x - 30 + i * 30, y + Math.sin(t * 10 + i) * 4, 8, INK);
+}
+function houndHead(x, y, r) {
+  poly([[x - r * .7, y - r * .9], [x - r * .3, y - r * .3], [x + r * .3, y - r * .3], [x + r * .7, y - r * .9], [x + r * .8, y], [x + r * .35, y + r * .8], [x - r * .35, y + r * .8], [x - r * .8, y]], '#2f62ad', INK, 5);
+  circle(x - r * .3, y, r * .12, '#e8ebee'); circle(x + r * .3, y, r * .12, '#e8ebee');
+  poly([[x - r * .2, y + r * .45], [x + r * .2, y + r * .45], [x, y + r * .65]], INK);
+}
+function feelingIcon(kind, x, y, r, a) {
+  alpha(a, () => withT(x, y, r / 70, 0, () => {
+    ctx.lineJoin = 'round';
+    if (kind === 'heart') { ctx.beginPath(); ctx.moveTo(0, 50); ctx.bezierCurveTo(-90, -10, -40, -70, 0, -30); ctx.bezierCurveTo(40, -70, 90, -10, 0, 50); ctx.fillStyle = '#e8505b'; ctx.strokeStyle = OUT; ctx.lineWidth = 16; ctx.stroke(); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); }
+    else if (kind === 'sun') { for (let i = 0; i < 8; i++) { const a2 = i * Math.PI / 4; line(Math.cos(a2) * 45, Math.sin(a2) * 45, Math.cos(a2) * 70, Math.sin(a2) * 70, '#f2c94c', 10); } circle(0, 0, 44, '#f2c94c', OUT, 14); circle(0, 0, 44, null, INK, 4); line(-14, -8, -14, 2, INK, 5); line(14, -8, 14, 2, INK, 5); ctx.beginPath(); ctx.arc(0, 8, 16, .2, Math.PI - .2); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); }
+    else { ctx.beginPath(); ctx.moveTo(-60, 0); ctx.quadraticCurveTo(-20, -50, 10, -10); ctx.lineTo(60, -40); ctx.quadraticCurveTo(40, 10, 10, 20); ctx.quadraticCurveTo(-30, 30, -60, 0); ctx.fillStyle = '#eef3f6'; ctx.strokeStyle = OUT; ctx.lineWidth = 16; ctx.stroke(); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); circle(-30, -6, 5, INK); }
+  }));
+}
+
+// ---------- frame compositor ----------
+function drawCaptions(t) {
+  for (const g of CAPS) {
+    if (t < g.t0 || t > g.t1 + .15) continue;
+    const out = 1 - inv(g.t1, g.t1 + .15, t);
+    let y = 250;
+    for (const ln of g.lines) {
+      const k = inv(ln.t, ln.t + .16, t);
+      const h = capText(ln.text, W / 2, y, ln.text.length > 34 ? 68 : 76, ln.color, { a: k * out, sc: lerp(1.22, 1, E.back(k)) });
+      y += h + 14;
+    }
+  }
+  for (const b of BOTS) {
+    if (t < b.t0 || t > b.t1 + .12) continue;
+    const k = inv(b.t0, b.t0 + .14, t), out = 1 - inv(b.t1, b.t1 + .12, t);
+    capText(b.text, W / 2, 1655, b.size, CAP_GOLD, { a: k * out, sc: lerp(1.35, 1, E.back(k)) });
+  }
+}
+function renderFrame(t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  rect(0, 0, W, H, '#000');
+  const s = SCENES.find(sc => t >= sc.from && t < sc.to) || SCENES[SCENES.length - 1];
+  const lt = t - s.from;
+  const [sx, sy] = shakeAt(t);
+  const punch = 1 + .045 * (1 - E.outC(clamp(lt / .4)));
+  ctx.save();
+  ctx.translate(W / 2 + sx, H / 2 + sy); ctx.scale(punch, punch); ctx.translate(-W / 2, -H / 2);
+  s.draw(t, lt);
+  if (s.dust) dust(t, 3, s.dust[1], s.dust[0], .45);
+  ctx.restore();
+  if (!s.noVig) vignette(s.vig ?? .5);
+  drawCaptions(t);
+}
