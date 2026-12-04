@@ -63,6 +63,7 @@ function wt(id, word) { // time a word starts inside a clip (falls back to clip 
 
 // ---------- canvas helpers ----------
 let ctx = null;
+let NOW = 0, FACE_I = 0; // current frame time and a per-frame face counter (for desynced blinks)
 function setCtx(c) { ctx = c; }
 function save() { ctx.save(); } function restore() { ctx.restore(); }
 function rect(x, y, w, h, fill) { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
@@ -140,6 +141,12 @@ function figPath(it) {
   else if (it.k === 'f') it.fn(ctx);
 }
 function drawFig(fig, x, y, s, o = {}) {
+  if (o.breathe === false || !fig.geo) return _drawFig(fig, x, y, s, o);
+  const b = Math.sin(NOW * (2 * Math.PI / 3.4) + x * .013 + s * 3);
+  ctx.save(); ctx.translate(x, y); ctx.scale(1 - .006 * b, 1 + .016 * b); ctx.translate(-x, -y);
+  _drawFig(fig, x, y, s, o); ctx.restore();
+}
+function _drawFig(fig, x, y, s, o = {}) {
   const { flip = false, rot = 0, outline = OUT, a = 1, tint = null } = o;
   const ow = (o.owPx ?? 5.6 * Math.pow(s, .6)) / s, ink = (o.inkPx ?? 2.9 * Math.pow(s, .6)) / s;
   if (a <= 0.001) return;
@@ -444,7 +451,8 @@ function face(f, x, y, r, o) {
   const eyeCol = o.eyeColor || '#f3c22e';
   const lookX = (o.look || 0) * er * .35, lookY = (o.lookY || 0) * er * .3;
   if (o.blush) { f.e(x - ex - 4, y + r * .42, er * .8, er * .45, 'rgba(240,120,110,.45)', { noOut: true, noInk: true }); f.e(x + ex + 4, y + r * .42, er * .8, er * .45, 'rgba(240,120,110,.45)', { noOut: true, noInk: true }); }
-  if (mood === 'closed' || mood === 'pain') {
+  const bph = ((FACE_I++ * .6180339) % 1) * 3.7, blink = !o.redEyes && o.blink !== false && (mood === 'calm' || mood === 'angry' || mood === 'worried' || mood === 'sad' || mood === 'smug') && ((NOW + bph) % 3.7) < .1;
+  if (mood === 'closed' || mood === 'pain' || blink) {
     f.dpath(c => { c.moveTo(x - ex - er * .8, y + r * .06); c.quadraticCurveTo(x - ex, y + r * (mood === 'pain' ? -.06 : .16), x - ex + er * .8, y + r * .06); }, INK, 4);
     f.dpath(c => { c.moveTo(x + ex - er * .8, y + r * .06); c.quadraticCurveTo(x + ex, y + r * (mood === 'pain' ? -.06 : .16), x + ex + er * .8, y + r * .06); }, INK, 4);
   } else {

@@ -817,6 +817,8 @@ function buildAll() {
     serifText('Yes or No — Horus Heresy next?', W / 2, 1490, 42, '#d4a537', inv(ct('c33') + .7, ct('c33') + 1.1, t), 700);
   }, { noVig: true });
 
+  for (const sc of SCENES) if ([0, T.slider, T.end].includes(sc.from)) sc.noCam = true; // map, slider and end card stay locked
+
   // ================= CAPTIONS =================
   const G = (t0, t1, ...lines) => capGroup(t0, t1, lines);
   const grey = (text, t) => ({ text, color: CAP_GREY, t }), red = (text, t) => ({ text, color: CAP_RED, t });
@@ -1055,16 +1057,30 @@ function rageVignette(t) {
   ctx.fillStyle = rgrad(W / 2, H * .48, H * (.3 - .06 * pulse), H * .78, [[0, 'rgba(120,0,0,0)'], [.6, `rgba(150,0,0,${.35 * a})`], [1, `rgba(70,0,0,${(.65 + .25 * pulse) * a})`]]);
   ctx.fillRect(0, 0, W, H); ctx.restore();
 }
+// warm light leak sweeping across the frame for a moment after each cut
+function lightLeak(t, s, lt) {
+  if (lt > .55 || s.from < .1) return;
+  const i = SCENES.indexOf(s), r = rng(i * 17 + 5), k = Math.exp(-lt * 7) * (1 - Math.exp(-lt * 60)), side = r() < .5 ? -1 : 1;
+  const x = W / 2 + side * (W * .55 - lt * 900), y = H * (.2 + r() * .5);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'screen';
+  ctx.fillStyle = rgrad(x, y, 0, H * .7, [[0, `rgba(255,190,120,${.55 * k})`], [.35, `rgba(255,120,60,${.25 * k})`], [1, 'rgba(255,80,40,0)']]); ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
 function renderFrame(t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   rect(0, 0, W, H, '#000');
   const s = SCENES.find(sc => t >= sc.from && t < sc.to) || SCENES[SCENES.length - 1];
   const lt = t - s.from;
+  NOW = t; FACE_I = 0;
   const [sx, sy] = shakeAt(t);
   const punch = 1 + .045 * (1 - E.outC(clamp(lt / .4)));
   ctx.save();
   ctx.translate(W / 2 + sx, H / 2 + sy); ctx.scale(punch, punch); ctx.translate(-W / 2, -H / 2);
+  if (!s.noCam) { // slow push-in across the scene and a faint handheld drift
+    const push = 1.02 + .035 * E.io(clamp(lt / Math.max(1, s.to - s.from))), hx = (noise1(t * .35, 91) - .5) * 12, hy = (noise1(t * .3, 92) - .5) * 10, hr = (noise1(t * .25, 93) - .5) * .006;
+    ctx.translate(W / 2 + hx, H * .55 + hy); ctx.rotate(hr); ctx.scale(push, push); ctx.translate(-W / 2, -H * .55);
+  }
   const [zx, zy, zk] = zoomAt(t);
   if (zk) { ctx.translate(zx, zy); ctx.scale(1 + zk, 1 + zk); ctx.translate(-zx, -zy); }
   LIGHT = null;
@@ -1076,6 +1092,7 @@ function renderFrame(t) {
   postFX(t);
   if (!s.noVig) vignette(s.vig ?? .5);
   rageVignette(t);
+  lightLeak(t, s, lt);
   filmFinish(t);
   drawCaptions(t);
 }
