@@ -58,6 +58,7 @@ function scene(from, to, draw, o = {}) { SCENES.push({ from, to, draw, ...o }); 
 // camera arc: the focal plane (the characters, depth 1) stays put while layers at depth d slide by ARC * (1 - d):
 // far layers drift with the arc, near ones sweep against it, as when a camera circles its subject
 let ARC = 0;
+const react = (u, dur = .45) => (u > 0 && u < dur ? Math.sin(u / dur * Math.PI) : 0);
 function depth(d, fn) { if (!ARC) return fn(); ctx.save(); ctx.translate(ARC * (1 - d), 0); fn(); ctx.restore(); }
 // soft foreground: drawn out of focus (blurred) at depth d
 function fg(d, blur, fn) { depth(d, () => { ctx.save(); ctx.filter = `blur(${blur}px)`; fn(); ctx.restore(); }); }
@@ -380,7 +381,7 @@ function buildAll() {
   scene(T.arena, T.masters, (t0, lt) => {
     const ta = hitStop(t0, AST), t = ta;
     const excite = .3 + .7 * inv(hit3, hit3 + .3, t) + .3 * inv(ct('c7'), ct('c7') + .4, t);
-    arenaBG(t, { excite });
+    arenaBG(t, { excite, rt: t0, throwT: hit3 + .15, hits: [[hA, 560, .45], [hB, 550, .5], [hC, 650, .8], [hit1, 740, 1], [hit2, 760, .8], [hit3, 860, 1.4]] });
     { const hk = [hA, hB, hC, hit1, hit2, hit3].reduce((m, h) => m + (t0 >= h ? Math.exp(-(t0 - h) * 7) : 0), 0);
       setLight({ x: 820, y: 380, col: '255,228,180', shade: '90,40,50', k: .42, rim: .45 + .6 * hk, wash: hk > .05 ? ['255,255,255', .3 * hk, 'screen'] : null, cast: { a: .3, flat: -.26, gy: ARG } }); }
     godRays(820, 380, t, .5, '255,225,170', 7, .4, 2200, Math.PI / 2 + .5);
@@ -599,7 +600,8 @@ function buildAll() {
       pos.forEach(([x, y, i]) => {
         const k = E.outC(inv(freeT + i * .08, freeT + .7 + i * .08, t));
         const fromX = x < 540 ? -150 : 1230;
-        drawFig(rebelFig(i, { raise: k > .7, aR: k > .7 ? 165 : 30, step: Math.sin(t * 9 + i) * (1 - k), mood: 'angry' }), lerp(fromX, x, k), y, 1.45, { flip: x > 540 });
+        const pump = k > .7 ? Math.sin(t * 8 + i * 1.3) : 0, arr = react(t - freeT - i * .08 - .62, .3);
+        drawFig(rebelFig(i, { raise: k > .7, aR: k > .7 ? 160 + 12 * pump : 30, bendR: k > .7 ? 20 - 20 * pump : 30, step: Math.sin(t * 9 + i) * (1 - k), mood: 'angry', mouth: k > .7 && pump > -.3 ? 'open' : undefined, crouch: (1 - k) * .3 + .3 * arr }), lerp(fromX, x, k), y - arr * 40, 1.45, { flip: x > 540 });
       });
     }
     // stakes + chains
@@ -653,7 +655,7 @@ function buildAll() {
       const k = clamp(.88 - i * .033 + lt * .012), [x, y] = pathPt(k), sc = lerp(.62, .26, k);
       const survives = i % 4 === 0 || i < 2; const ft = rr();
       const a = survives ? 1 : 1 - inv(ft * .85, ft * .85 + .15, lose);
-      figs.push([y, () => { if (a > 0) drawSil(i === 0 ? angronFig({ age: 'adult', nails: 6, aR: 10, aL: -10, step: Math.sin(t * 6) }) : rebelFig(i, { cloak: true, step: Math.sin(t * 6 + i), noWeapon: i % 2 === 0, aR: 15 }), x, y, sc, '#262b47', { a }); }]);
+      figs.push([y, () => { if (a > 0) drawSil(i === 0 ? angronFig({ age: 'adult', nails: 6, aR: 10, aL: -10, step: Math.sin(t * 6) }) : rebelFig(i, { cloak: true, step: Math.sin(t * 6 + i), noWeapon: i % 2 === 0, aR: 15 }), x, y + (1 - a) * 16 * sc, sc, '#262b47', { a: Math.min(1, a * 1.6), rot: (1 - a) * (i % 2 ? 1.3 : -1.3) }); }]);
     }
     figs.sort((p, q) => p[0] - q[0]).forEach(f => f[1]());
     snow(t, 5, 110, .9);
@@ -730,8 +732,9 @@ function buildAll() {
     reb.forEach(([x0, y, i], j) => {
       const x = x0 + drift;
       const fall = clamp(died * reb.length - j);
-      const fig = rebelFig(i, { cloak: true, mood: t > teleT ? 'sad' : 'angry', aR: 20, lookY: t > teleT && fall === 0 ? -1 : 0 });
-      if (fall <= 0) drawFig(fig, x, y, 1.3);
+      const shade = inv(gT + .1, gT + .4, t) * (1 - inv(landT + .5, landT + .9, t)), flinch = react(t - landT - j * .03, .45), reachA = inv(teleT + .2, teleT + .5, t) * (1 - inv(teleT + 1.6, teleT + 2.2, t));
+      const fig = rebelFig(i, { cloak: true, mood: t > teleT ? 'sad' : t > gT && t < landT + .9 ? 'worried' : 'angry', aR: 20 + 125 * shade + 85 * reachA, bendR: 105 * shade, lookY: (t > teleT && fall === 0) || (t > gT && t < landT) ? -1 : 0, look: .6 * reachA, crouch: .35 * flinch });
+      if (fall <= 0) drawFig(fig, x - flinch * 22, y, 1.3, { rot: -.06 * flinch });
       else { drawFig(fig, x - fall * 40, y + fall * 14, 1.3, { rot: -fall * 1.45, a: 1 - fall * .3 }); }
     });
     // Angron
@@ -807,7 +810,10 @@ function buildAll() {
     const g = 1500;
     const scared = inv(p1, p1 + .6, t);
     const ring4 = [[300, 1330], [780, 1330], [110, 1360], [970, 1360]];
-    ring4.forEach(([x, y], i) => drawFig(marineFig({ aR: 15 + 10 * scared, aL: -15 - 10 * scared, bendR: 14 + 40 * scared, bendL: 14 + 40 * scared, crouch: .38 * scared, stance: 1 + .4 * scared, footR: [-10 * scared, 0], footL: [-6 * scared, 0] }), x + (x < 540 ? -1 : 1) * scared * 70, y, 1.05, { flip: x > 540 }));
+    ring4.forEach(([x, y], i) => {
+      const fl = Math.max(react(t0 - p1 - .04 - Math.abs(x - 770) / 3000, .4) * (x > 540 ? 1 : .55), react(t0 - p2 - .04 - Math.abs(x - 310) / 3000, .4) * (x < 540 ? 1 : .55));
+      drawFig(marineFig({ aR: 15 + 10 * scared + 70 * fl, aL: -15 - 10 * scared - 70 * fl, bendR: 14 + 40 * scared + 50 * fl, bendL: 14 + 40 * scared + 50 * fl, crouch: .38 * scared + .3 * fl, stance: 1 + .4 * scared, footR: [-10 * scared, 0], footL: [-6 * scared, 0] }), x + (x < 540 ? -1 : 1) * (scared * 70 + fl * 26), y, 1.05, { flip: x > 540, rot: (x < 540 ? -1 : 1) * .08 * fl });
+    });
     // officer 1 from the right
     const o1in = E.outC(inv(off1, off1 + .5, t)), o1fly = inv(p1, p1 + .7, t);
     let tagAt = null, bub = [];
@@ -869,9 +875,18 @@ function buildAll() {
       const pop = [0, 1, 2].map(j => E.back(inv(sonN[i] + j * .1, sonN[i] + j * .1 + .1, t)));
       const red = t > sonN[i] + .4;
       const skin = [SKIN.fair, SKIN.tan, SKIN.pale, SKIN.brown][i];
-      const f = marineFig({ helm: false, skin, nails: 3, nailPop: pop, nailGlow: red ? .9 : 0, mood: red ? 'rage' : 'pain', redEyes: red, aR: red ? 22 : 15, aL: red ? -22 : -15, bendR: red ? 48 : 12, bendL: red ? 48 : 12, fist: red });
-      drawFig(f, x, g, 1.22, { flip: x > 540 });
-      circle(x + (x > 540 ? -90 : 90), g - 36, 42, '#e8ebee', INK, 4);
+      const buck = Math.max(...[0, 1, 2].map(j => react(t - sonN[i] - j * .1, .35))), rise = inv(sonN[i] + .4, sonN[i] + .7, t), shk = buck * 10 * (noise1(t * 40, 70 + i) - .5);
+      const f = marineFig({ helm: false, skin, nails: 3, nailPop: pop, nailGlow: red ? .9 : 0, mood: red ? 'rage' : 'pain', redEyes: red, aR: red ? 22 : 15 + 30 * buck, aL: red ? -22 : -15 - 30 * buck, bendR: red ? 48 : 12 + 60 * buck, bendL: red ? 48 : 12 + 60 * buck, fist: red || buck > .2,
+        crouch: .5 * buck + .14 * rise, stance: 1 + .35 * rise, clench: buck > .1 ? 1 : 0, lid: red ? .26 : undefined });
+      drawFig(f, x + shk, g, 1.22, { flip: x > 540 });
+      withT(x + (x > 540 ? -92 : 92), g - 38, 1, x > 540 ? .32 : -.32, () => {
+        ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2); ctx.fillStyle = '#e8ebee'; ctx.fill(); ctx.clip();
+        rect(-8, -44, 16, 40, '#2d5fae'); rect(-44, 20, 88, 30, '#c9ced6'); ctx.restore();
+        circle(0, 0, 42, null, INK, 4);
+        circle(-15, -2, 9, '#3fbf5a', INK, 3); circle(15, -2, 9, '#3fbf5a', INK, 3);
+        ctx.beginPath(); ctx.roundRect(-14, 14, 28, 16, 5); ctx.fillStyle = '#7d8590'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
+        line(-6, 17, -6, 27, INK, 2); line(0, 17, 0, 27, INK, 2); line(6, 17, 6, 27, INK, 2);
+      });
       sparks(x, g - 320, inv(sonN[i], sonN[i] + .45, t), 90 + i, 12, '#ffcf6a', 120);
     });
   }, { vig: .55 });
@@ -1012,7 +1027,8 @@ function arenaFG(t, dusk) {
   });
 }
 function arenaBG(t, o = {}) {
-  const { excite = .5, dusk = false, flee = 0 } = o;
+  const { excite = .5, dusk = false, flee = 0, hits = null, rt = t } = o;
+  const hop = (x, y, i, k) => { if (!hits) return 0; let j = 0; const dl = ((i * 7919 + k * 104729) % 97) / 97 * .08; for (const [h, hx, a] of hits) j = Math.max(j, react(rt - h - Math.abs(x - hx) / 2600 - dl, .5) * a); return j; };
   rect(-120, 0, W + 240, H, vgrad(0, 840, dusk ? [[0, '#3a0f14'], [1, '#a2301e']] : [[0, '#a8401f'], [1, '#e48a46']]));
   depth(.2, () => sun(820, 380, 80, dusk ? '#f0a070' : '#f6e3b4', dusk ? 'rgba(255,140,100,' : 'rgba(255,220,170,'));
   ctx.save(); if (ARC) ctx.translate(ARC * .5, 0); // stands and crowd at depth .5
@@ -1023,7 +1039,8 @@ function arenaBG(t, o = {}) {
     for (let i = -3; i < n + 3; i++) {
       const x = i * (W / (n - 1)) + (k % 2) * 18, bob = Math.sin(t * (5 + excite * 6) + i * 1.7 + k) * (3 + excite * 6);
       const col = ['#4a2a1c', '#5a3424', '#3b2216', '#6a3f2a'][Math.floor(r() * 4)];
-      const hy = y + 30 + bob; ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(x - 20, hy + 12, 40, 70, 12); ctx.fill(); circle(x, hy, 18, col);
+      const jp = hop(x, y, i, k), hy = y + 30 + bob - jp * 38; ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(x - 20, hy + 12, 40, 70, 12); ctx.fill(); circle(x, hy, 18, col);
+      if (jp > .3) { line(x - 14, hy + 20, x - 24, hy - 26, col, 9); line(x + 14, hy + 20, x + 24, hy - 26, col, 9); }
       if (r() < excite * .9) { const up = Math.sin(t * 7 + i) * .3; line(x + 14, hy + 20, x + 26 + up * 10, hy - 30, col, 9); }
     }
   }
@@ -1031,7 +1048,7 @@ function arenaBG(t, o = {}) {
   const bx = 540, by = 560;
   poly([[bx - 170, by - 60], [bx + 170, by - 60], [bx + 190, by], [bx - 190, by]], '#5b2d82', INK, 4);
   rect(bx - 170, by, 340, 110, '#3a2230'); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(bx - 170, by, 340, 110);
-  for (let i = 0; i < 3; i++) { const x = bx - 90 + i * 90 + flee * (i - 1) * 240, a = 1 - flee; alpha(a, () => { circle(x, by + 50, 22, '#f3dccb', INK, 3); poly([[x - 16, by + 34], [x + 16, by + 34], [x + 11, by - 4], [x - 11, by - 4]], '#5b2d82', INK, 3); }); }
+  for (let i = 0; i < 3; i++) { const x = bx - 90 + i * 90 + flee * (i - 1) * 240, a = 1 - flee; ctx.save(); ctx.translate(0, -hop(x, by, i, 9) * 12); alpha(a, () => { circle(x, by + 50, 22, '#f3dccb', INK, 3); poly([[x - 16, by + 34], [x + 16, by + 34], [x + 11, by - 4], [x - 11, by - 4]], '#5b2d82', INK, 3); }); ctx.restore(); }
   rect(bx - 170, by + 80, 340, 30, '#d8ae3d');
   ctx.restore();
   // podium wall with gates (depth .8)
@@ -1044,6 +1061,13 @@ function arenaBG(t, o = {}) {
   texFill('sand', 0, 1072, W, H - 1072, 1); texFill('sand', 0, 1072, W, H - 1072, .5, 'source-over', 2.2);
   line(0, 1070, W, 1070, INK, 5);
   const r = rng(9); for (let i = 0; i < 18; i++) { const x = r() * W, y = 1120 + r() * 780; line(x, y, x + 40 + r() * 80, y, 'rgba(90,40,20,.3)', 4); }
+  if (o.throwT != null) for (let i = 0; i < 9; i++) {
+    const r2 = rng(600 + i), t0 = o.throwT + r2() * .9, q = (rt - t0) / (.8 + r2() * .3);
+    if (q <= 0) continue;
+    const x0 = 80 + r2() * 920, y0 = 560 + r2() * 300, x1 = x0 + (r2() - .5) * 260, y1 = 1110 + r2() * 90, qq = Math.min(q, 1);
+    const x = lerp(x0, x1, qq), y = lerp(y0, y1, qq) - Math.sin(qq * Math.PI) * (160 + r2() * 120), kind = i % 3;
+    withT(x, y, 1.8, q < 1 ? q * 9 + i : .4 + i, () => kind === 0 ? circle(0, 0, 11, '#e8505b', INK, 3) : kind === 1 ? rect(-14, -6, 28, 12, '#c9a43a') : poly([[-10, -12], [12, -4], [-4, 12]], '#e9e1d4', INK, 3));
+  }
   if (dusk) rect(0, 0, W, H, 'rgba(80,0,10,.18)');
 }
 function snowBG(t, o = {}) {
