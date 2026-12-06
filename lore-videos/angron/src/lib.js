@@ -40,6 +40,21 @@ function kf(t, keys) {
   }
   return keys[keys.length - 1][1];
 }
+// keyframed pose: keys = [[time, {field: number | [numbers]}, ease?], ...]; a field left out of a key carries over from the key before
+function kfo(t, keys) {
+  let prev = keys[0][1];
+  if (t <= keys[0][0]) return prev;
+  for (let i = 1; i < keys.length; i++) {
+    const [t1, o1, e = E.io] = keys[i], cur = { ...prev, ...o1 };
+    if (t <= t1) {
+      const k = e(inv(keys[i - 1][0], t1, t)), r = {};
+      for (const f in cur) { const a = prev[f] ?? cur[f], b = cur[f]; r[f] = Array.isArray(b) ? b.map((v, j) => lerp(a[j], v, k)) : lerp(a, b, k); }
+      return r;
+    }
+    prev = cur;
+  }
+  return prev;
+}
 // hit-stop: animation freezes for d seconds at each hit, then catches up over `cu` seconds (stays in sync)
 function hitStop(t, stops, cu = .22) {
   let lost = 0;
@@ -449,12 +464,14 @@ function accItems(f, fn) { const i0 = f.items.length; fn(); for (let i = i0; i <
 // Feet at (0,0). Angles in degrees: 0 = arm hanging down, 90 = pointing to +x, 180 = straight up, -90 = pointing to -x.
 function humanoid(o) {
   const f = new Fig();
-  const hr = o.headR || 58, bw = o.bodyW || 78, bh = o.bodyH || 86, legL = o.legL || 50;
+  const hr = o.headR || 58, bw = o.bodyW || 78, bh = o.bodyH || 86, legL0 = o.legL || 50;
+  // crouch lowers everything above the hips; the legs keep their length and fold at the knee to make up the difference
+  const boneL = legL0 - 20, drop = clamp(o.crouch || 0, -.2, 1) * boneL * .62 + (o.hipY || 0), legL = legL0 - drop;
   const skin = o.skin || '#f0dcc6';
   const bodyTop = -legL - bh, headY = bodyTop - hr * (o.neck || .62);
   const sx = bw / 2 - 7, sy = bodyTop + (o.shoulderDrop || 16);
   const armLen = o.armLen || 60, armW = o.armW || 20, handR = o.handR || 12.5;
-  const geo = { hr, bw, bh, legL, bodyTop, headY, sx, sy, armLen };
+  const geo = { hr, bw, bh, legL, legL0, drop, bodyTop, headY, sx, sy, armLen };
   // arm: upper arm at angle a; with a bend the forearm turns by -side*bend at the elbow (bend 0 = the old straight arm)
   const armEnd = (side, a, bend = 0) => {
     const ang = a * D2R, ua = armLen * (bend ? .54 : .5), fa = a - side * bend;
@@ -469,11 +486,25 @@ function humanoid(o) {
   // legs
   const spread = o.legSpread ?? 14, lc = o.legColor || '#5b4636', fc = o.footColor || '#e9e1d4';
   const step = o.step || 0; // walk cycle -1..1
-  const lyL = -legL + 4, footW = o.footW || 30;
-  f.limb(-spread, lyL, -spread - step * 10, -16 - Math.max(0, step) * 6, o.legW || 22, lc);
-  f.limb(spread, lyL, spread + step * 10, -16 - Math.max(0, -step) * 6, o.legW || 22, lc);
-  f.rr(-spread - step * 10 - footW / 2 - 3, -22 - Math.max(0, step) * 6, footW, 22, 9, fc);
-  f.rr(spread + step * 10 - footW / 2 + 3, -22 - Math.max(0, -step) * 6, footW, 22, 9, fc);
+  const lyL = -legL + 4, footW = o.footW || 30, stance = o.stance ?? 1;
+  // two-bone legs: hip fixed under the body, ankle placed (stance, step, foot offsets, lift), knee solved.
+  // The knee folds outward by default (a front-on squat); kneeL/kneeR = +1/-1 point it at +x/-x instead.
+  for (const side of [-1, 1]) {
+    const k = side > 0 ? 'R' : 'L', fo = o['foot' + k] || [0, 0];
+    const hx = side * spread, hy = lyL;
+    const ax = side * spread * stance + side * step * 10 + fo[0], lift = Math.max(0, -side * step) * 6 + (fo[1] || 0);
+    const ay = -16 - lift, dx = ax - hx, dy = ay - hy, d = Math.hypot(dx, dy);
+    const kd = o['knee' + k] ?? side;
+    if (d < boneL - .5) { // fold: knee sits off the hip-ankle line by the triangle's height
+      const dd = Math.max(d, boneL * .28), h = Math.sqrt(Math.max(0, boneL * boneL / 4 - dd * dd / 4));
+      let nx = -dy / d, ny = dx / d; if (nx * kd < 0) { nx = -nx; ny = -ny; }
+      const kx = hx + dx / 2 + nx * h, ky = hy + dy / 2 + ny * h;
+      f.limbs([[hx, hy], [kx, ky], [ax, ay]], o.legW || 22, lc);
+      geo['knee' + k] = [kx, ky];
+    } else { f.limb(hx, hy, ax, ay, o.legW || 22, lc); geo['knee' + k] = [(hx + ax) / 2, (hy + ay) / 2]; }
+    geo['ankle' + k] = [ax, ay];
+    f.rr(ax - footW / 2 + side * 3, ay - 6, footW, 22, 9, fc);
+  }
   // far arm (drawn behind body) when requested
   const drawArm = (side, a, behind) => {
     const bend = bendOf(side), [hx, hy, ex, ey, fa] = armEnd(side, a, bend);
@@ -625,7 +656,13 @@ function angronFig(o = {}) {
       f.p([[-g.bw / 2 + 4, g.bodyTop + 6], [-g.bw / 2 + 22, g.bodyTop + 6], [g.bw / 2 - 4, g.bodyTop + g.bh - 30], [g.bw / 2 - 20, g.bodyTop + g.bh - 22]], '#5f3b26');
       f.rr(-g.bw / 2, g.bodyTop + g.bh - 26, g.bw, 20, 6, '#5f3b26');
       f.c(0, g.bodyTop + g.bh - 16, 10, '#b08a3a');
-      f.p([[-g.bw / 2 + 8, g.bodyTop + g.bh - 8], [g.bw / 2 - 8, g.bodyTop + g.bh - 8], [g.bw / 2 - 16, g.bodyTop + g.bh + 34], [-g.bw / 2 + 16, g.bodyTop + g.bh + 34]], '#8c2a22');
+      { // short kilt so the knees read, plus a front flap that swings on o.flap (degrees, + toward +x)
+        const kb = g.bodyTop + g.bh, fa = -(o.flap ?? Math.sin(NOW * 2.3) * 5) * D2R, ca = Math.cos(fa), sa = Math.sin(fa), fl = Math.max(20, 45 - g.drop * 1.15);
+        f.p([[-g.bw / 2 + 8, kb - 8], [g.bw / 2 - 8, kb - 8], [g.bw / 2 - 11, kb + 13], [g.bw / 4, kb + 17], [0, kb + 12], [-g.bw / 4, kb + 17], [-g.bw / 2 + 11, kb + 13]], '#8c2a22');
+        const P = (x, y) => [x * ca - y * sa, kb - 8 + x * sa + y * ca];
+        f.p([P(-18, 0), P(18, 0), P(14, fl * .89), P(0, fl), P(-14, fl * .89)], '#7c231c');
+        f.d(...P(-10, 14), ...P(-8, fl * .75), 'rgba(40,6,4,.45)', 2.5); f.d(...P(9, 12), ...P(7, fl * .71), 'rgba(40,6,4,.45)', 2.5);
+      }
       if (o.scars !== false) { f.d(18, g.bodyTop + 54, 34, g.bodyTop + 70, '#b5705e', 3); f.d(-28, g.bodyTop + 66, -16, g.bodyTop + 80, '#b5705e', 3); }
     },
     shoulders: child ? null : (f, g) => {

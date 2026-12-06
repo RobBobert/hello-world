@@ -291,19 +291,35 @@ function buildAll() {
   const G_AR = [[0, 70], [hA - .32, 40], [hA, 92, E.inQ], [hA + .25, 125, E.outC], [hB - .25, 45], [hB, 92, E.inQ], [hB + .2, 115, E.outC], [hC - .1, 60], [m1 - .22, 50], [m1, 38], [hit1 - .1, 92], [hit1 + .2, 135, E.outC], [m2, 80], [m3, 80], [m3 + .25, 150, E.outC]];
   const G_SP = [[0, 100], [hA - .32, 110], [hA, 90, E.inQ], [hA + .25, 150, E.outC], [hB - .25, 110], [hB, 90, E.inQ], [hB + .2, 145, E.outC], [hC - .1, 100], [m1, 100], [hit1 - .1, 90], [hit1 + .2, 160, E.outC], [m2, 100], [m3, 100], [m3 + .25, 78, E.outC]];
   const G_AL = [[0, -25], [hC - .2, -25], [hC - .05, 70, E.outC], [hC + .4, 40], [m1, -20], [hit1, -30], [hit1 + .2, -70, E.outC], [m2, 35], [hit2, 35]];
+  const G_LEG = [[0, { c: .15, st: 1.2, fR: [0, 0], fL: [0, 0] }], [hA - .32, { c: .25, fR: [-4, 0], fL: [-14, 0] }], [hA, { c: .45, fR: [34, 0], fL: [-20, 0] }, E.inQ], [hA + .25, { c: .25, fR: [12, 0], fL: [-8, 0] }],
+    [hB - .25, { c: .25, fR: [0, 0], fL: [-14, 0] }], [hB, { c: .5, fR: [36, 0], fL: [-22, 0] }, E.inQ], [hB + .2, { c: .25, fR: [12, 0], fL: [-8, 0] }],
+    [hC - .1, { c: .2 }], [hC + .12, { c: .5, st: 1.5, fR: [26, 0], fL: [-6, 0] }, E.outC], [hC + .4, { c: .3, st: 1.2, fR: [12, 0], fL: [-8, 0] }],
+    [m1 - .22, { c: .2 }], [m1, { c: .7, fR: [10, 0], fL: [-24, 0] }], [m1 + .1, { c: .35, fR: [10, 0], fL: [-8, 0] }], [hit1, { c: .4, fR: [28, 10], fL: [-10, 0] }, E.outC], [hit1 + .45, { c: .35, fR: [20, 0], fL: [-8, 0] }],
+    [hit2, { c: .3 }], [hit2 + .1, { c: .45, fR: [16, 6], fL: [-14, 0] }, E.outC], [hit2 + .4, { c: .3, fR: [10, 0], fL: [-6, 0] }], [m3, { c: .35, st: 1.35 }], [hit3 - .1, { c: .45 }]];
   // Angron channels (positive rot = leaning into the blow)
   const A_X = [[0, 230], [hA - .4, 300], [hA, 318], [hB, 330], [hC - .15, 330], [hC, 425, E.inQ], [hC + .3, 395, E.outC], [m1, 380], [hit1 - .13, 370], [hit1, 420, E.inQ], [hit1 + .3, 405], [m2 - .1, 340], [m2, 330], [hit2, 350], [m3, 340], [m3 + .22, 330], [hit3, 530, E.io]];
   const A_ROT = [[0, .06], [hA - .1, .06], [hA, -.05], [hA + .2, .04], [hB, -.05], [hB + .2, .04], [hC - .2, -.08], [hC, .2, E.inQ], [hC + .3, .06], [hit1 - .13, -.08], [hit1, .22, E.inQ], [hit1 + .3, .06], [m2 + .2, -.14], [hit2, .12, E.inQ], [hit2 + .3, .04], [m3 + .22, .12], [hit3 - .1, .1], [hit3, .3, E.inQ], [hit3 + .35, .05]];
   const A_AR = [[0, 25], [hA - .12, 25], [hA, 125, E.outQ], [hA + .2, 60], [hB - .12, 60], [hB, 130, E.outQ], [hB + .2, 70], [hC - .22, 155, E.outC], [hC, 70, E.inQ], [hC + .3, 40], [m1, 30], [hit1 - .13, -45, E.outC], [hit1, 100, E.inQ], [hit1 + .3, 50], [m2, 30], [hit2 + .3, 30], [m3, 40], [m3 + .22, 178, E.outC], [hit3 - .09, 178], [hit3, 95, E.inQ], [hit3 + .15, 60, E.outC], [hit3 + .45, 60], [hit3 + .6, 142, E.back]];
   const A_AL = [[0, -20], [m2, -20], [m2 + .2, -110, E.outC], [hit2, 95, E.inQ], [hit2 + .3, 30], [m3, -20], [m3 + .22, -40], [m3 + .4, -70], [hit3, -35], [hit3 + .45, -30], [hit3 + .6, -142, E.back]];
-  const A_SY = [[0, 1], [m3, 1], [m3 + .2, .84, E.outC], [m3 + .3, 1.12, E.outC], [hit3 - .1, 1], [hit3, .86, E.inQ], [hit3 + .3, 1, E.back]];
+  const A_SY = [[0, 1], [m3, 1], [m3 + .2, .9, E.outC], [m3 + .3, 1.08, E.outC], [hit3 - .1, 1], [hit3, .91, E.inQ], [hit3 + .3, 1, E.back]];
+  // footwork: c = crouch, st = stance width, fR/fL = [forward, lift] foot offsets (figure units; +x is toward the gladiator)
+  const A_LEG = [[0, { c: 0, st: 1, fR: [0, 0], fL: [0, 0] }], [hA - .4, { c: 0 }], [hA - .14, { c: .22, st: 1.3 }],
+    [hA, { c: .38, fR: [8, 0] }, E.outC], [hA + .2, { c: .22, fR: [4, 0] }], [hB - .12, { c: .22 }], [hB, { c: .4, fR: [10, 0] }, E.outC], [hB + .2, { c: .22, fR: [4, 0] }],
+    [hC - .22, { c: .32, fR: [0, 0], fL: [-8, 0] }], [hC, { c: .58, fR: [36, 0], fL: [-24, 0] }, E.inQ], [hC + .3, { c: .3, fR: [16, 0], fL: [-10, 0] }],
+    [m1, { c: .2, fR: [8, 0], fL: [-4, 0] }], [hit1 - .13, { c: .32, fR: [2, 0], fL: [-14, 0] }], [hit1, { c: .62, fR: [40, 0], fL: [-28, 0] }, E.inQ], [hit1 + .3, { c: .3, fR: [14, 0], fL: [-10, 0] }],
+    [m2, { c: .2, fR: [6, 0], fL: [-6, 0] }], [m2 + .2, { c: .38, fR: [24, 0], fL: [-20, 0] }, E.outC], [hit2, { c: .3, fR: [28, 0], fL: [-14, 0] }, E.inQ], [hit2 + .3, { c: .2, fR: [10, 0], fL: [-8, 0] }],
+    [m3, { c: .2, st: 1.3 }], [m3 + .2, { c: 1, st: 1.55, fR: [6, 0], fL: [-6, 0] }, E.outC], [m3 + .3, { c: -.15, st: 1, fR: [10, -8], fL: [-12, -10] }, E.outC],
+    [m3 + .48, { c: 0, fR: [38, 28], fL: [-34, 6] }, E.outC], [hit3 - .08, { fR: [26, 4], fL: [-24, 0], st: 1.3 }], [hit3, { c: 1, st: 1.75, fR: [10, 0], fL: [-6, 0] }, E.inQ],
+    [hit3 + .35, { c: .55, st: 1.5 }, E.outC], [hit3 + .7, { c: .3, st: 1.35 }]];
   const ARG = 1480, AS = 1.9;
   const angronPose = (ta) => {
     const lk = inv(m3 + .24, hit3, ta), x = kf(ta, A_X), y = ARG - Math.sin(lk * Math.PI) * 280 * (lk < 1 ? 1 : 0);
     const sy = kf(ta, A_SY), rot = kf(ta, A_ROT), aR = kf(ta, A_AR), aL = kf(ta, A_AL);
     const roar = ta > hit3 + .45;
     const mood = ta > hC - .25 ? 'rage' : 'angry';
+    const L = kfo(ta, A_LEG), vx = (x - kf(ta - .06, A_X)) / .06, air = lk > 0 && lk < 1;
     const fig = angronFig({ age: 'adult', mood, mouth: roar ? 'roar' : undefined, shackles: true, aR, aL, step: ta < hA - .4 ? Math.sin(ta * 6) * .5 : 0,
+      crouch: L.c, stance: L.st, footR: L.fR, footL: L.fL, kneeR: 1, flap: clamp(-vx * .05, -40, 40) - (air ? 28 : 0) + Math.sin(ta * 9) * 4,
       itemR: { fn: (f, hx, hy, a, gg) => propAxe(f, hx, hy, a, gg, { tilt: 0, len: 110 }) } });
     return { fig, x, y, sy, sx: 1 / Math.sqrt(sy), rot, aR, aL, lk };
   };
@@ -324,7 +340,9 @@ function buildAll() {
     const shieldOff = t > hit2, spearSnapped = t > hit3;
     const gmood = kb > 0 || (t > hit1 && t < hit1 + .5) ? 'pain' : 'angry';
     const gar = kf(t, G_AR), gsp = kf(t, G_SP), gal = shieldOff ? -40 : kf(t, G_AL);
-    const glad = gladiatorFig({ helmOff: helmFly > 0, mood: gmood, aL: gal, aR: gar, lookY: t > m3 && t < hit3 ? -1 : 0,
+    const GL = kfo(t, G_LEG), run = t > m1 + .06 && t < hit1 - .04 ? Math.sin((t - m1) * 42) : 0;
+    const legs = kb > 0 ? { crouch: 0, footR: [24 + 10 * Math.sin(t * 17), 30], footL: [-18, 10 + 8 * Math.sin(t * 13)] } : { crouch: GL.c, stance: GL.st, footR: GL.fR, footL: GL.fL, step: run };
+    const glad = gladiatorFig({ helmOff: helmFly > 0, mood: gmood, aL: gal, aR: gar, lookY: t > m3 && t < hit3 ? -1 : 0, kneeR: 1, ...legs,
       itemL: shieldOff ? null : { fn: (f, hx, hy) => { f.c(hx - 14, hy - 14, 50, '#b8873a'); f.c(hx - 14, hy - 14, 30, null, { noOut: true, inkColor: '#7a5622', inkW: 5 }); f.c(hx - 14, hy - 14, 10, '#e0c070'); } },
       itemR: spearSnapped ? null : { fn: (f, hx, hy, a, gg) => propSpear(f, hx, hy, a, gg, { abs: gsp, len: 220, up: t > m3 ? .5 : .6 }) } });
     // skids: knocked back across the sand
@@ -468,7 +486,8 @@ function buildAll() {
     const jx = (noise1(t * 37, 11) - .5) * 2 * 20 * tr, jy = (noise1(t * 41, 12) - .5) * 2 * 12 * tr;
     const jr = (noise1(t * 29, 13) - .5) * 2 * .02 * tr;
     const s = 4.0 * (1 + .022 * beat * (1 + rage)), hy0 = 1000;
-    const fx = 540 + jx, fy = hy0 + 193.2 * s + jy; // keep the head centred while he throbs
+    const rc = .08 + .27 * rage + .06 * beat, rdrop = clamp(rc, -.2, 1) * 36 * .62;
+    const fx = 540 + jx, fy = hy0 + (193.2 - rdrop * .5) * s + jy; // head stays near centre while he throbs and sinks into his stance
     const heave = 1 + .016 * Math.sin((t - T.pain) * (rage > 0 ? 10 : 5.5));
     // steam boiling off his scalp once the rage hits
     if (rage > 0) for (let i = 0; i < 12; i++) {
@@ -481,6 +500,7 @@ function buildAll() {
       age: 'adult', mood: rage > 0 ? 'rage' : 'pain', redEyes: rage > 0, nails: 6, nailGlow: .45 + .5 * beat + rage,
       aL: -20 - 10 * rage + (noise1(t * 33, 14) - .5) * 10 * tr, aR: 20 + 10 * rage + (noise1(t * 31, 15) - .5) * 10 * tr,
       bendL: 30 + 22 * rage + 10 * beat + (noise1(t * 27, 16) - .5) * 8 * tr, bendR: 30 + 22 * rage + 10 * beat + (noise1(t * 25, 17) - .5) * 8 * tr, fist: true,
+      crouch: rc, stance: 1.12 + .55 * E.outC(rage), flap: (noise1(t * 21, 18) - .5) * 14 * tr,
       veins: rage > 0 ? .8 + .2 * beat : .3 + .25 * beat,
       vein: { grow: veinGrow, phase: lb < 0 ? -1 : dt / .5, t },
     });
@@ -531,11 +551,15 @@ function buildAll() {
     const aL = broke ? lerp(-35, -150, up) : lerp(-60, -35, pull), aR = broke ? lerp(35, 150, up) : lerp(60, 35, pull);
     const bnd = broke ? lerp(70, 18, up) : lerp(25, 70, pull) + 10 * strainK(t); // elbows fold as he hauls, snap straight as the chains go
     const strain = inv(T.revolt, snapT, t), shk = t < snapT ? .25 + .75 * E.inQ(strain) : .5 * (1 - inv(snapT, snapT + 1.2, t)) + .12;
-    const AX = 540 + (noise1(t * 37, 31) - .5) * 2 * 16 * shk, AY = g + (noise1(t * 41, 32) - .5) * 2 * 6 * shk;
+    const hop = broke ? Math.sin(clamp(inv(snapT, snapT + .34, t)) * Math.PI) : 0;
+    const AX = 540 + (noise1(t * 37, 31) - .5) * 2 * 16 * shk, AY = g + (noise1(t * 41, 32) - .5) * 2 * 6 * shk - hop * 70;
+    const RL = kfo(t, [[T.revolt, { c: .3, st: 1.45, f: -2 }], [snapT - .35, { c: .5, st: 1.55 }], [snapT, { c: .8, st: 1.6 }, E.inQ], [snapT + .1, { c: -.15, st: 1.15, f: -8 }, E.outC],
+      [snapT + .34, { c: .62, st: 1.7, f: 0 }, E.inQ], [snapT + .8, { c: .28, st: 1.45 }, E.outC]]);
     const fig = angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: .8 + .2 * Math.sin(t * 9), aL, aR, bendL: bnd, bendR: bnd, fist: true, shackles: true, lookY: t < ct('c14') ? -1 : 0, mouth: broke && t < snapT + 1.5 ? 'roar' : undefined,
+      crouch: RL.c + .04 * strainK(t), stance: RL.st, footR: [0, RL.f], footL: [0, RL.f], flap: hop * 24 * Math.sin(t * 31) + (noise1(t * 19, 34) - .5) * 10 * shk,
       veins: broke ? 1 : .55 + .45 * strain, vein: { phase: (t * 2.3) % 1, t } });
-    groundShadow(540, g, 170);
-    const rsq = broke ? lerp(.9, 1, E.back(inv(snapT, snapT + .3, t))) : lerp(1, .9, pull);
+    groundShadow(540, g, 170 * (1 - hop * .3));
+    const rsq = broke ? lerp(.94, 1, E.back(inv(snapT, snapT + .3, t))) : lerp(1, .95, pull);
     { const ga = (.25 + .45 * strain) * (broke ? 1.6 - inv(snapT, snapT + 1.5, t) * .6 : 1) * (.85 + .15 * Math.sin(t * 15)); ctx.save(); ctx.translate(AX, AY); ctx.scale(1 / Math.sqrt(rsq), rsq); silGlow(fig, 0, 0, S, '#ff3214', ga, .09); ctx.restore(); }
     drawFigSS(fig, AX, AY, S, 1 / Math.sqrt(rsq), rsq, { rot: (noise1(t * 29, 33) - .5) * .03 * shk });
     const handPos = (side) => { const h = side < 0 ? fig.geo.handL : fig.geo.handR; return [AX + h[0] * S / Math.sqrt(rsq), AY + h[1] * S * rsq]; };
@@ -674,7 +698,9 @@ function buildAll() {
       const holo = inv(ct('c21') + .2, ct('c21') + .9, t) * (1 - inv(T.refuse + .3, T.refuse + .9, t));
       if (holo > 0) alpha(holo * .6, () => { for (let i = 0; i < 5; i++) drawSil(marineFig({}), 600 + i * 95, 1080 + (i % 2) * 40, .75, 'rgba(140,200,255,.8)'); withT(EX, 700, 1, 0, () => legionIcon(LEGIONS[11], 0, 0, 85, { a: 1 })); });
       const ea = t > teleT + .3 ? 1 - inv(teleT + .3, teleT + .6, t) : 1;
-      const efig = emperorFig({ aR, aL: -20, bendR: raise > 0 ? lerp(25, 0, raise) : 25 * reach, bendL: 12, mood: 'calm', look: -1, t, eyeGlow: `rgba(255,220,110,${.6 + .4 * beamA})` });
+      const lc = t < landT ? -.12 * (1 - inv(landT - .3, landT, t)) : t < landT + .07 ? .9 * E.outC(inv(landT, landT + .07, t)) : .9 * (1 - E.io(inv(landT + .25, landT + 1.05, t)));
+      const efig = emperorFig({ aR, aL: -20, bendR: raise > 0 ? lerp(25, 0, raise) : 25 * reach, bendL: 12, mood: 'calm', look: -1, t, eyeGlow: `rgba(255,220,110,${.6 + .4 * beamA})`,
+        crouch: lc, stance: 1 + .45 * clamp(lc / .9) });
       const hy = ey + efig.geo.headY * 1.9;
       emperorHalo(EX, hy, 175, t, ea * (.35 + .65 * beamA));
       alpha(ea * (.55 + .2 * Math.sin(t * 3)), () => figAura(efig, EX, ey, 1.9, 'rgba(255,214,110,.9)', 60, { flip: true }));
@@ -708,7 +734,7 @@ function buildAll() {
     const g = 1500;
     const scared = inv(p1, p1 + .6, t);
     const ring4 = [[300, 1330], [780, 1330], [110, 1360], [970, 1360]];
-    ring4.forEach(([x, y], i) => drawFig(marineFig({ aR: 15 + 10 * scared, aL: -15 - 10 * scared, bendR: 14 + 40 * scared, bendL: 14 + 40 * scared }), x + (x < 540 ? -1 : 1) * scared * 70, y, 1.05, { flip: x > 540 }));
+    ring4.forEach(([x, y], i) => drawFig(marineFig({ aR: 15 + 10 * scared, aL: -15 - 10 * scared, bendR: 14 + 40 * scared, bendL: 14 + 40 * scared, crouch: .38 * scared, stance: 1 + .4 * scared, footR: [-10 * scared, 0], footL: [-6 * scared, 0] }), x + (x < 540 ? -1 : 1) * scared * 70, y, 1.05, { flip: x > 540 }));
     // officer 1 from the right
     const o1in = E.outC(inv(off1, off1 + .5, t)), o1fly = inv(p1, p1 + .7, t);
     let tagAt = null, bub = [];
@@ -730,13 +756,17 @@ function buildAll() {
     const HROT = [[0, 0], [p1 - .14, -.08], [p1, .14, E.inQ], [p1 + .4, 0], [p2 - .14, .08], [p2, -.14, E.inQ], [p2 + .4, 0]];
     const BR = [[0, 14], [p1 - .45, 14], [p1 - .14, 120, E.outC], [p1, 0, E.inQ], [p1 + .35, 8], [p1 + .65, 14]];
     const BL = [[0, 14], [p2 - .45, 14], [p2 - .14, 120, E.outC], [p2, 0, E.inQ], [p2 + .35, 8], [p2 + .65, 14]];
+    const HLEG = [[0, { c: .15, st: 1.3, fR: [0, 0], fL: [0, 0], bx: 0 }], [p1 - .45, { c: .15 }], [p1 - .14, { c: .3, fR: [-4, 0], fL: [-6, 0], bx: -12 }, E.outC],
+      [p1, { c: .52, fR: [30, 0], fL: [-10, 0], bx: 24 }, E.inQ], [p1 + .35, { c: .4, bx: 18 }], [p1 + .65, { c: .2, fR: [0, 0], fL: [0, 0], bx: 0 }],
+      [p2 - .45, { c: .2 }], [p2 - .14, { c: .3, fR: [6, 0], fL: [4, 0], bx: 12 }, E.outC], [p2, { c: .52, fR: [10, 0], fL: [-30, 0], bx: -24 }, E.inQ], [p2 + .35, { c: .4, bx: -18 }], [p2 + .65, { c: .25, fR: [0, 0], fL: [0, 0], bx: 0 }]];
+    const legAt = tt => { const L = kfo(tt, HLEG); return { crouch: L.c, stance: L.st, footR: L.fR, footL: L.fL, flap: -(L.bx - kfo(tt - .05, HLEG).bx) * .9 }; };
     const aR = kf(t, HR), aL = kf(t, HL), hrot = kf(t, HROT);
-    groundShadow(540, g, 160);
-    const hj = (noise1(t * 37, 41) - .5) * 2 * 6, hrt = hrot + (noise1(t * 31, 42) - .5) * .02;
+    const hj = (noise1(t * 37, 41) - .5) * 2 * 6 + kfo(t, HLEG).bx, hrt = hrot + (noise1(t * 31, 42) - .5) * .02;
+    groundShadow(540 + hj, g, 160);
     const roarK = Math.max(inv(p1 + .03, p1 + .12, t) * (1 - inv(p1 + .6, p1 + .72, t)), inv(p2 + .03, p2 + .12, t) * (1 - inv(p2 + .6, p2 + .72, t))); // roar on the follow-through, not on contact
-    const hf = angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: .6 + .3 * Math.sin(t * 8), aR, aL, bendR: kf(t, BR), bendL: kf(t, BL), fist: true, shackles: true, veins: .85, vein: { phase: (t * 2) % 1, t }, mouth: roarK > .3 ? 'roar' : undefined });
+    const hf = angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: .6 + .3 * Math.sin(t * 8), aR, aL, bendR: kf(t, BR), bendL: kf(t, BL), fist: true, shackles: true, veins: .85, vein: { phase: (t * 2) % 1, t }, mouth: roarK > .3 ? 'roar' : undefined, ...legAt(t) });
     silGlow(hf, 540 + hj, g, 1.9, '#ff2a12', .3 + .4 * roarK + .1 * Math.sin(t * 9), .07 + .05 * roarK, { rot: hrt });
-    for (const back of [.09, .05]) { const ar0 = kf(t - back, HR), al0 = kf(t - back, HL); if (Math.abs(ar0 - aR) + Math.abs(al0 - aL) > 40) drawSil(angronFig({ age: 'adult', nails: 6, aR: ar0, aL: al0, bendR: kf(t - back, BR), bendL: kf(t - back, BL) }), 540 + hj, g, 1.9, `rgba(255,40,20,${back < .07 ? .35 : .2})`, { rot: kf(t - back, HROT) }); }
+    for (const back of [.09, .05]) { const ar0 = kf(t - back, HR), al0 = kf(t - back, HL); if (Math.abs(ar0 - aR) + Math.abs(al0 - aL) > 40) drawSil(angronFig({ age: 'adult', nails: 6, aR: ar0, aL: al0, bendR: kf(t - back, BR), bendL: kf(t - back, BL), ...legAt(t - back) }), 540 + hj, g, 1.9, `rgba(255,40,20,${back < .07 ? .35 : .2})`, { rot: kf(t - back, HROT) }); }
     for (const [side, keys] of [[1, HR], [-1, HL]]) { const a0 = kf(t - .08, keys), a1 = kf(t, keys); if (Math.abs(a1 - a0) > 30) { const w0 = armWorld(hf, 540 + hj, g, 1.9, side, a0, { rot: hrt }), w1 = armWorld(hf, 540 + hj, g, 1.9, side, a1, { rot: hrt }); const hw1 = handWorld(hf, 540 + hj, g, 1.9, side, { rot: hrt }), rr = Math.hypot(hw1.x - w1.x, hw1.y - w1.y); swingTrail(w1.x, w1.y, 40, rr + 30, w0.th, w1.th, '255,200,180', .55); } }
     drawFig(hf, 540 + hj, g, 1.9, { rot: hrt });
     if (tagAt) tag('LEGION MASTER GHEER', tagAt[0], tagAt[1]);
