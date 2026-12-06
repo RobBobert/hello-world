@@ -127,11 +127,13 @@ class Fig {
   rr(x, y, w, h, r, fill, o = {}) { return this.add({ k: 'r', x, y, w, h, r, fill, ...o }); }
   p(pts, fill, o = {}) { return this.add({ k: 'p', pts, fill, ...o }); }
   limb(x1, y1, x2, y2, w, fill, o = {}) { return this.add({ k: 'l', x1, y1, x2, y2, w, fill, ...o }); }
+  limbs(pts, w, fill, o = {}) { return this.add({ k: 'pl', pts, w, fill, ...o }); } // jointed limb drawn as one stroke, so the joint has no seam
   path(fn, fill, o = {}) { return this.add({ k: 'f', fn, fill, ...o }); }
   d(x1, y1, x2, y2, color = INK, w = 3) { return this.add({ k: 'd', x1, y1, x2, y2, color, w, noOut: true }); }
   dpath(fn, color = INK, w = 3) { return this.add({ k: 'dp', fn, color, w, noOut: true }); }
   glow(fn) { return this.add({ k: 'g', fn, noOut: true }); }
 }
+function limbPath(it) { ctx.beginPath(); if (it.k === 'l') { ctx.moveTo(it.x1, it.y1); ctx.lineTo(it.x2, it.y2); } else it.pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); }
 function figPath(it) {
   ctx.beginPath();
   if (it.k === 'c') ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2);
@@ -159,14 +161,14 @@ function _drawFig(fig, x, y, s, o = {}) {
     ctx.strokeStyle = outline; ctx.fillStyle = outline;
     for (const it of fig.items) {
       if (it.noOut) continue;
-      if (it.k === 'l') { ctx.lineWidth = it.w + ink * 2 + ow * 2; ctx.beginPath(); ctx.moveTo(it.x1, it.y1); ctx.lineTo(it.x2, it.y2); ctx.stroke(); continue; }
+      if (it.k === 'l' || it.k === 'pl') { ctx.lineWidth = it.w + ink * 2 + ow * 2; limbPath(it); ctx.stroke(); continue; }
       ctx.lineWidth = ink + ow * 2; figPath(it); ctx.fill(); ctx.stroke();
     }
   }
   // pass 2: fills + ink
   for (const it of fig.items) {
-    if (it.k === 'l') {
-      ctx.beginPath(); ctx.moveTo(it.x1, it.y1); ctx.lineTo(it.x2, it.y2);
+    if (it.k === 'l' || it.k === 'pl') {
+      limbPath(it);
       ctx.strokeStyle = INK; ctx.lineWidth = it.w + ink * 2; ctx.stroke();
       ctx.strokeStyle = it.fill; ctx.lineWidth = it.w; ctx.stroke(); continue;
     }
@@ -390,6 +392,11 @@ function armWorld(fig, x, y, s, side, a, o = {}) {
   const th = Math.atan2(Math.cos(a * D2R), Math.sin(a * D2R) * fl) + r;
   return { x: sxw, y: syw, th };
 }
+function handWorld(fig, x, y, s, side, o = {}) {
+  const g = fig.geo, fl = o.flip ? -1 : 1, r = o.rot || 0, sy = o.sy || 1, [hx, hy] = side < 0 ? g.handL : g.handR, fa = (side < 0 ? g.faL : g.faR) * D2R;
+  const lx = hx * s * fl, ly = hy * s * sy;
+  return { x: x + lx * Math.cos(r) - ly * Math.sin(r), y: y + lx * Math.sin(r) + ly * Math.cos(r), th: Math.atan2(Math.cos(fa), Math.sin(fa) * fl) + r };
+}
 // translucent fan swept by a weapon between two screen angles (brightest at the leading edge)
 function swingTrail(cx, cy, r0, r1, th0, th1, rgb = '255,236,220', a = .55) {
   if (Math.abs(th1 - th0) < .05 || a <= 0) return;
@@ -430,7 +437,7 @@ function drawSil(fig, x, y, s, color, o = {}) {
   ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (const it of fig.items) {
     if (it.noOut || (o.noAcc && it.acc)) continue;
-    if (it.k === 'l') { ctx.lineWidth = it.w + 4; ctx.beginPath(); ctx.moveTo(it.x1, it.y1); ctx.lineTo(it.x2, it.y2); ctx.stroke(); continue; }
+    if (it.k === 'l' || it.k === 'pl') { ctx.lineWidth = it.w + 4; limbPath(it); ctx.stroke(); continue; }
     ctx.lineWidth = 4; figPath(it); ctx.fill(); ctx.stroke();
   }
   ctx.restore();
@@ -448,8 +455,16 @@ function humanoid(o) {
   const sx = bw / 2 - 7, sy = bodyTop + (o.shoulderDrop || 16);
   const armLen = o.armLen || 60, armW = o.armW || 20, handR = o.handR || 12.5;
   const geo = { hr, bw, bh, legL, bodyTop, headY, sx, sy, armLen };
-  const armEnd = (side, a) => { const ang = a * D2R; return [side * sx + Math.sin(ang) * armLen, sy + Math.cos(ang) * armLen]; };
-  geo.handR = armEnd(1, o.aR ?? 10); geo.handL = armEnd(-1, o.aL ?? -10);
+  // arm: upper arm at angle a; with a bend the forearm turns by -side*bend at the elbow (bend 0 = the old straight arm)
+  const armEnd = (side, a, bend = 0) => {
+    const ang = a * D2R, ua = armLen * (bend ? .54 : .5), fa = a - side * bend;
+    const ex = side * sx + Math.sin(ang) * ua, ey = sy + Math.cos(ang) * ua, fl = armLen * (bend ? .5 : .5);
+    return [ex + Math.sin(fa * D2R) * fl, ey + Math.cos(fa * D2R) * fl, ex, ey, fa];
+  };
+  const bendOf = side => o['bend' + (side > 0 ? 'R' : 'L')] || 0;
+  const fistOf = side => { const v = o['fist' + (side > 0 ? 'R' : 'L')] ?? o.fist; return !!v && !o['item' + (side > 0 ? 'R' : 'L')]; };
+  { const r = armEnd(1, o.aR ?? 10, bendOf(1)), l = armEnd(-1, o.aL ?? -10, bendOf(-1));
+    geo.handR = [r[0], r[1]]; geo.handL = [l[0], l[1]]; geo.elbowR = [r[2], r[3]]; geo.elbowL = [l[2], l[3]]; geo.faR = r[4]; geo.faL = l[4]; }
   if (o.back) o.back(f, geo);
   // legs
   const spread = o.legSpread ?? 14, lc = o.legColor || '#5b4636', fc = o.footColor || '#e9e1d4';
@@ -461,13 +476,20 @@ function humanoid(o) {
   f.rr(spread + step * 10 - footW / 2 + 3, -22 - Math.max(0, -step) * 6, footW, 22, 9, fc);
   // far arm (drawn behind body) when requested
   const drawArm = (side, a, behind) => {
-    const [hx, hy] = armEnd(side, a);
+    const bend = bendOf(side), [hx, hy, ex, ey, fa] = armEnd(side, a, bend);
     const item = o['item' + (side > 0 ? 'R' : 'L')];
-    if (item && item.under) accItems(f, () => item.fn(f, hx, hy, a, geo));
-    f.limb(side * sx, sy, hx, hy, armW, o.armColor || skin);
-    if (o.cuffs) f.rr(hx - 13 + Math.sin(a * D2R) * -8, hy - 12 + Math.cos(a * D2R) * -8, 26, 12, 4, o.cuffs);
-    f.c(hx, hy, handR, o.handColor || skin);
-    if (item && !item.under) accItems(f, () => item.fn(f, hx, hy, a, geo));
+    if (item && item.under) accItems(f, () => item.fn(f, hx, hy, fa, geo));
+    if (Math.abs(bend) > .5) f.limbs([[side * sx, sy], [ex, ey], [hx, hy]], armW, o.armColor || skin);
+    else f.limb(side * sx, sy, hx, hy, armW, o.armColor || skin);
+    if (o.cuffs) f.rr(hx - 13 + Math.sin(fa * D2R) * -8, hy - 12 + Math.cos(fa * D2R) * -8, 26, 12, 4, o.cuffs);
+    const hc = o.handColor || skin;
+    if (fistOf(side)) { // fist: knuckle creases across the end of the hand, thumb wrapped on the inner side
+      const ux = Math.sin(fa * D2R), uy = Math.cos(fa * D2R), px = -uy, py = ux, r = handR * 1.08;
+      f.c(hx + ux * 2, hy + uy * 2, r, hc);
+      for (const k of [-.5, 0, .5]) f.d(hx + ux * r * .25 + px * k * r, hy + uy * r * .25 + py * k * r, hx + ux * r * .8 + px * k * r * .9, hy + uy * r * .8 + py * k * r * .9, INK, 2.4);
+      f.e(hx - px * side * r * .55 - ux * r * .1, hy - py * side * r * .55 - uy * r * .1, r * .42, r * .3, hc, { rot: Math.atan2(uy, ux), inkW: 2.4 });
+    } else f.c(hx, hy, handR, hc);
+    if (item && !item.under) accItems(f, () => item.fn(f, hx, hy, fa, geo));
   };
   if (o.armBehind === 'L') drawArm(-1, o.aL ?? -10, true);
   if (o.armBehind === 'R') drawArm(1, o.aR ?? 10, true);
@@ -706,12 +728,18 @@ function rageVeins(f, g, amt, o = {}) {
 // two veins running up each forearm from the fist (drawn over the arm)
 const _armVeins = [smoothPts([[.02, .05], [.22, -.12], [.45, .06], [.7, -.08]], 5), smoothPts([[.3, -.06], [.42, -.32], [.6, -.36]], 5)];
 function armVeins(f, g, side, a, amt, o = {}) {
-  const ang = a * D2R, dx = Math.sin(ang), dy = Math.cos(ang), px = -dy, py = dx;
-  const [hx, hy] = side < 0 ? g.handL : g.handR, L = g.armLen, Wd = 27;
+  const [hx, hy] = side < 0 ? g.handL : g.handR, [ex, ey] = side < 0 ? g.elbowL : g.elbowR, L = g.armLen, Wd = 27;
+  const sx0 = side * g.sx, sy0 = g.sy, fl = Math.hypot(hx - ex, hy - ey) || 1, ul = Math.hypot(ex - sx0, ey - sy0) || 1;
+  const at = (u, w) => { // point u*L up the arm from the hand, w across it
+    let d = u * L, ax, ay, bx, by, k;
+    if (d <= fl) { ax = hx; ay = hy; bx = ex; by = ey; k = d / fl; } else { ax = ex; ay = ey; bx = sx0; by = sy0; k = Math.min(1, (d - fl) / ul); }
+    const tx = (bx - ax), ty = (by - ay), tl = Math.hypot(tx, ty) || 1, nx = -ty / tl, ny = tx / tl;
+    return [(ax + tx * k - nx * w * Wd * side) / 60, (ay + ty * k - ny * w * Wd * side) / 60];
+  };
   f.glow(c => {
     c.lineCap = 'round'; c.lineJoin = 'round';
     for (let pass = 1; pass < 4; pass++) _armVeins.forEach((pts, j) => {
-      const v = { pts: pts.map(([u, w]) => [(hx - dx * u * L + px * w * Wd * side) / 60, (hy - dy * u * L + py * w * Wd * side) / 60]), w: .06 - j * .02, t0: 0, ph: j * 2 };
+      const v = { pts: pts.map(([u, w]) => at(u, w)), w: .06 - j * .02, t0: 0, ph: j * 2 };
       _vein(c, v, 0, 0, 60, 1, amt, { ...o, phase: o.phase ?? -1 }, pass);
     });
   });

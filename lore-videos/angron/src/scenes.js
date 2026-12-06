@@ -479,7 +479,8 @@ function buildAll() {
     const veinGrow = t < rageT ? .18 + .3 * inv(T.pain, rageT, t) : lerp(.48, 1, E.outC(inv(rageT, rageT + .35, t)));
     const fig = angronFig({
       age: 'adult', mood: rage > 0 ? 'rage' : 'pain', redEyes: rage > 0, nails: 6, nailGlow: .45 + .5 * beat + rage,
-      aL: -12 - 8 * rage + (noise1(t * 33, 14) - .5) * 10 * tr, aR: 12 + 8 * rage + (noise1(t * 31, 15) - .5) * 10 * tr,
+      aL: -20 - 10 * rage + (noise1(t * 33, 14) - .5) * 10 * tr, aR: 20 + 10 * rage + (noise1(t * 31, 15) - .5) * 10 * tr,
+      bendL: 30 + 22 * rage + 10 * beat + (noise1(t * 27, 16) - .5) * 8 * tr, bendR: 30 + 22 * rage + 10 * beat + (noise1(t * 25, 17) - .5) * 8 * tr, fist: true,
       veins: rage > 0 ? .8 + .2 * beat : .3 + .25 * beat,
       vein: { grow: veinGrow, phase: lb < 0 ? -1 : dt / .5, t },
     });
@@ -504,6 +505,7 @@ function buildAll() {
   const snapT = ct('c14') + .5, freeT = ct('c15') + .1;
   cue(snapT - .22, 'gap', 1, { dur: .22 }); hitFX(snapT, 1.1, { metal: 1, swing: false, stab: 1.1 }); impact(snapT, 28, 'snap', 1.2, { zoom: .1, x: 540, y: 1150, frame: true, chroma: 10 }); cue(snapT + .02, 'impact', 1);
   cue(freeT, 'gate', .8); cue(freeT + .2, 'roar', 1); cue(ct('c13'), 'crowd', .5, { dur: 2.4 });
+  const strainK = (t) => clamp(inv(T.revolt, snapT, t)) * (.5 + .5 * Math.sin(t * 23));
   scene(T.revolt, T.mount, (t0, lt) => {
     const t = hitStop(t0, [[snapT, .12]]);
     arenaBG(t, { excite: t > freeT ? .2 : .8, dusk: true, flee: inv(freeT, freeT + 1.4, t) });
@@ -527,9 +529,10 @@ function buildAll() {
     const up = E.back(inv(snapT, snapT + .3, t));
     const pull = E.inQ(inv(snapT - .35, snapT, t)); // gathers himself, then tears upward
     const aL = broke ? lerp(-35, -150, up) : lerp(-60, -35, pull), aR = broke ? lerp(35, 150, up) : lerp(60, 35, pull);
+    const bnd = broke ? lerp(70, 18, up) : lerp(25, 70, pull) + 10 * strainK(t); // elbows fold as he hauls, snap straight as the chains go
     const strain = inv(T.revolt, snapT, t), shk = t < snapT ? .25 + .75 * E.inQ(strain) : .5 * (1 - inv(snapT, snapT + 1.2, t)) + .12;
     const AX = 540 + (noise1(t * 37, 31) - .5) * 2 * 16 * shk, AY = g + (noise1(t * 41, 32) - .5) * 2 * 6 * shk;
-    const fig = angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: .8 + .2 * Math.sin(t * 9), aL, aR, shackles: true, lookY: t < ct('c14') ? -1 : 0, mouth: broke && t < snapT + 1.5 ? 'roar' : undefined,
+    const fig = angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: .8 + .2 * Math.sin(t * 9), aL, aR, bendL: bnd, bendR: bnd, fist: true, shackles: true, lookY: t < ct('c14') ? -1 : 0, mouth: broke && t < snapT + 1.5 ? 'roar' : undefined,
       veins: broke ? 1 : .55 + .45 * strain, vein: { phase: (t * 2.3) % 1, t } });
     groundShadow(540, g, 170);
     const rsq = broke ? lerp(.9, 1, E.back(inv(snapT, snapT + .3, t))) : lerp(1, .9, pull);
@@ -645,7 +648,7 @@ function buildAll() {
       const offer = inv(ct('c21'), ct('c21') + .4, t);
       const tk = inv(teleT, teleT + .45, t);
       const fig = angronFig({ age: 'adult', mood: refuse ? 'angry' : t > gT ? 'worried' : 'angry', nails: 6, nailGlow: .3, lookY: t > gT && t < landT ? -1 : 0, look: refuse ? -1 : 1,
-        aL: refuse ? 50 : -20, aR: refuse ? -50 : 20, armBehind: refuse ? 'L' : null, veins: refuse ? .5 : 0, vein: { phase: (t * 1.6) % 1, t } });
+        aL: refuse ? -14 : -20, aR: refuse ? 14 : 20, bendL: refuse ? 118 : 10, bendR: refuse ? 112 : 10, fist: refuse, armBehind: refuse ? 'L' : null, veins: refuse ? .5 : 0, vein: { phase: (t * 1.6) % 1, t } });
       const ax = refuse ? 480 : 340;
       drawFig(fig, ax, g - tk * 340, 1.8, { flip: refuse, a: 1 - tk });
       if (t > teleT) beam(ax, 1 - inv(teleT + .3, teleT + .9, t), t, 280, '#ffffff');
@@ -671,7 +674,7 @@ function buildAll() {
       const holo = inv(ct('c21') + .2, ct('c21') + .9, t) * (1 - inv(T.refuse + .3, T.refuse + .9, t));
       if (holo > 0) alpha(holo * .6, () => { for (let i = 0; i < 5; i++) drawSil(marineFig({}), 600 + i * 95, 1080 + (i % 2) * 40, .75, 'rgba(140,200,255,.8)'); withT(EX, 700, 1, 0, () => legionIcon(LEGIONS[11], 0, 0, 85, { a: 1 })); });
       const ea = t > teleT + .3 ? 1 - inv(teleT + .3, teleT + .6, t) : 1;
-      const efig = emperorFig({ aR, aL: -20, mood: 'calm', look: -1, t, eyeGlow: `rgba(255,220,110,${.6 + .4 * beamA})` });
+      const efig = emperorFig({ aR, aL: -20, bendR: raise > 0 ? lerp(25, 0, raise) : 25 * reach, bendL: 12, mood: 'calm', look: -1, t, eyeGlow: `rgba(255,220,110,${.6 + .4 * beamA})` });
       const hy = ey + efig.geo.headY * 1.9;
       emperorHalo(EX, hy, 175, t, ea * (.35 + .65 * beamA));
       alpha(ea * (.55 + .2 * Math.sin(t * 3)), () => figAura(efig, EX, ey, 1.9, 'rgba(255,214,110,.9)', 60, { flip: true }));
@@ -705,7 +708,7 @@ function buildAll() {
     const g = 1500;
     const scared = inv(p1, p1 + .6, t);
     const ring4 = [[300, 1330], [780, 1330], [110, 1360], [970, 1360]];
-    ring4.forEach(([x, y], i) => drawFig(marineFig({ aR: 15, aL: -15 }), x + (x < 540 ? -1 : 1) * scared * 70, y, 1.05, { flip: x > 540 }));
+    ring4.forEach(([x, y], i) => drawFig(marineFig({ aR: 15 + 10 * scared, aL: -15 - 10 * scared, bendR: 14 + 40 * scared, bendL: 14 + 40 * scared }), x + (x < 540 ? -1 : 1) * scared * 70, y, 1.05, { flip: x > 540 }));
     // officer 1 from the right
     const o1in = E.outC(inv(off1, off1 + .5, t)), o1fly = inv(p1, p1 + .7, t);
     let tagAt = null, bub = [];
@@ -725,14 +728,16 @@ function buildAll() {
     const HR = [[0, 15], [p1 - .45, 15], [p1 - .14, -50, E.outC], [p1, 105, E.inQ], [p1 + .35, 95], [p1 + .65, 15]];
     const HL = [[0, -15], [p2 - .45, -15], [p2 - .14, 55, E.outC], [p2, -105, E.inQ], [p2 + .35, -95], [p2 + .65, -15]];
     const HROT = [[0, 0], [p1 - .14, -.08], [p1, .14, E.inQ], [p1 + .4, 0], [p2 - .14, .08], [p2, -.14, E.inQ], [p2 + .4, 0]];
+    const BR = [[0, 14], [p1 - .45, 14], [p1 - .14, 120, E.outC], [p1, 0, E.inQ], [p1 + .35, 8], [p1 + .65, 14]];
+    const BL = [[0, 14], [p2 - .45, 14], [p2 - .14, 120, E.outC], [p2, 0, E.inQ], [p2 + .35, 8], [p2 + .65, 14]];
     const aR = kf(t, HR), aL = kf(t, HL), hrot = kf(t, HROT);
     groundShadow(540, g, 160);
     const hj = (noise1(t * 37, 41) - .5) * 2 * 6, hrt = hrot + (noise1(t * 31, 42) - .5) * .02;
     const roarK = Math.max(inv(p1 + .03, p1 + .12, t) * (1 - inv(p1 + .6, p1 + .72, t)), inv(p2 + .03, p2 + .12, t) * (1 - inv(p2 + .6, p2 + .72, t))); // roar on the follow-through, not on contact
-    const hf = angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: .6 + .3 * Math.sin(t * 8), aR, aL, shackles: true, veins: .85, vein: { phase: (t * 2) % 1, t }, mouth: roarK > .3 ? 'roar' : undefined });
+    const hf = angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: .6 + .3 * Math.sin(t * 8), aR, aL, bendR: kf(t, BR), bendL: kf(t, BL), fist: true, shackles: true, veins: .85, vein: { phase: (t * 2) % 1, t }, mouth: roarK > .3 ? 'roar' : undefined });
     silGlow(hf, 540 + hj, g, 1.9, '#ff2a12', .3 + .4 * roarK + .1 * Math.sin(t * 9), .07 + .05 * roarK, { rot: hrt });
-    for (const back of [.09, .05]) { const ar0 = kf(t - back, HR), al0 = kf(t - back, HL); if (Math.abs(ar0 - aR) + Math.abs(al0 - aL) > 40) drawSil(angronFig({ age: 'adult', nails: 6, aR: ar0, aL: al0 }), 540 + hj, g, 1.9, `rgba(255,40,20,${back < .07 ? .35 : .2})`, { rot: kf(t - back, HROT) }); }
-    for (const [side, keys] of [[1, HR], [-1, HL]]) { const a0 = kf(t - .08, keys), a1 = kf(t, keys); if (Math.abs(a1 - a0) > 30) { const w0 = armWorld(hf, 540 + hj, g, 1.9, side, a0, { rot: hrt }), w1 = armWorld(hf, 540 + hj, g, 1.9, side, a1, { rot: hrt }); swingTrail(w1.x, w1.y, 40, 66 * 1.9 + 30, w0.th, w1.th, '255,200,180', .55); } }
+    for (const back of [.09, .05]) { const ar0 = kf(t - back, HR), al0 = kf(t - back, HL); if (Math.abs(ar0 - aR) + Math.abs(al0 - aL) > 40) drawSil(angronFig({ age: 'adult', nails: 6, aR: ar0, aL: al0, bendR: kf(t - back, BR), bendL: kf(t - back, BL) }), 540 + hj, g, 1.9, `rgba(255,40,20,${back < .07 ? .35 : .2})`, { rot: kf(t - back, HROT) }); }
+    for (const [side, keys] of [[1, HR], [-1, HL]]) { const a0 = kf(t - .08, keys), a1 = kf(t, keys); if (Math.abs(a1 - a0) > 30) { const w0 = armWorld(hf, 540 + hj, g, 1.9, side, a0, { rot: hrt }), w1 = armWorld(hf, 540 + hj, g, 1.9, side, a1, { rot: hrt }); const hw1 = handWorld(hf, 540 + hj, g, 1.9, side, { rot: hrt }), rr = Math.hypot(hw1.x - w1.x, hw1.y - w1.y); swingTrail(w1.x, w1.y, 40, rr + 30, w0.th, w1.th, '255,200,180', .55); } }
     drawFig(hf, 540 + hj, g, 1.9, { rot: hrt });
     if (tagAt) tag('LEGION MASTER GHEER', tagAt[0], tagAt[1]);
     bub.forEach(([bx, by]) => bubble(bx, by, t));
@@ -760,7 +765,7 @@ function buildAll() {
       const pop = [0, 1, 2].map(j => E.back(inv(sonN[i] + j * .1, sonN[i] + j * .1 + .1, t)));
       const red = t > sonN[i] + .4;
       const skin = [SKIN.fair, SKIN.tan, SKIN.pale, SKIN.brown][i];
-      const f = marineFig({ helm: false, skin, nails: 3, nailPop: pop, nailGlow: red ? .9 : 0, mood: red ? 'rage' : 'pain', redEyes: red, aR: 15, aL: -15 });
+      const f = marineFig({ helm: false, skin, nails: 3, nailPop: pop, nailGlow: red ? .9 : 0, mood: red ? 'rage' : 'pain', redEyes: red, aR: red ? 22 : 15, aL: red ? -22 : -15, bendR: red ? 48 : 12, bendL: red ? 48 : 12, fist: red });
       drawFig(f, x, g, 1.22, { flip: x > 540 });
       circle(x + (x > 540 ? -90 : 90), g - 36, 42, '#e8ebee', INK, 4);
       sparks(x, g - 320, inv(sonN[i], sonN[i] + .45, t), 90 + i, 12, '#ffcf6a', 120);
@@ -779,7 +784,7 @@ function buildAll() {
     line(bx - 200, by - 20, bx + 200, by - 20, '#6b5a2a', 12);
     poly([[bx - 170, by - 20], [bx + 170, by - 20], [bx + 170, by + 420], [bx, by + 360], [bx - 170, by + 420]], '#e8ebee', INK, 5);
     houndHead(bx, by + 170, 90);
-    for (let row = 0; row < 2; row++) for (let i = 0; i < 5 - row; i++) drawFig(marineFig({ aR: row ? 15 : 150, aL: -15 }), 110 + i * 215 + row * 107, 1420 + row * 160, 1.0 + row * .2, { flip: i > 2 });
+    for (let row = 0; row < 2; row++) for (let i = 0; i < 5 - row; i++) drawFig(marineFig({ aR: row ? 15 : 170 + 6 * Math.sin(t * 6 + i), aL: -15, bendR: row ? 14 : 6, bendL: 14, fistR: !row }), 110 + i * 215 + row * 107, 1420 + row * 160, 1.0 + row * .2, { flip: i > 2 });
   }, { vig: .55 });
   scene(T.we, T.end, (t, lt) => {
     const k = inv(T.we, slam, t);
