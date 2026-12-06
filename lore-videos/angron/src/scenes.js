@@ -694,7 +694,7 @@ function buildAll() {
 
   // ================= 12. AMONG THE WAR HOUNDS =================
   const off1 = ct('c27') + .1, p1 = off1 + .95, off2 = p1 + .55, p2 = off2 + .55;
-  cue(T.hall + .05, 'shiphum', 1, { dur: T.name - T.hall }); hitFX(p1, 1.1, { metal: 1, stab: 1 }); cue(p1 + .7, 'bodyfall', .8); impact(p1, 26, null, 0, { zoom: .08, dir: [1, 0], x: 770, y: 1100, frame: true, chroma: 8 }); hitFX(p2, 1.1, { metal: 1, stab: 1 }); cue(p2 + .7, 'bodyfall', .8); impact(p2, 26, null, 0, { zoom: .08, dir: [-1, 0], x: 310, y: 1100, chroma: 8 });
+  cue(T.hall + .05, 'shiphum', 1, { dur: T.name - T.hall }); hitFX(p1, 1.1, { metal: 1, stab: 1 }); cue(p1 + .7, 'bodyfall', .8); impact(p1, 26, null, 0, { zoom: .08, dir: [1, 0], x: 770, y: 1100, frame: true }); hitFX(p2, 1.1, { metal: 1, stab: 1 }); cue(p2 + .7, 'bodyfall', .8); impact(p2, 26, null, 0, { zoom: .08, dir: [-1, 0], x: 310, y: 1100, chroma: 5 });
   cue(off1 + .3, 'step', .6); cue(off2 + .2, 'step', .6);
   scene(T.hall, T.sons, (t0, lt) => {
     const t = hitStop(t0, [[p1, .1], [p2, .1]]);
@@ -728,7 +728,7 @@ function buildAll() {
     const aR = kf(t, HR), aL = kf(t, HL), hrot = kf(t, HROT);
     groundShadow(540, g, 160);
     const hj = (noise1(t * 37, 41) - .5) * 2 * 6, hrt = hrot + (noise1(t * 31, 42) - .5) * .02;
-    const roarK = Math.max(inv(p1 - .2, p1, t) * (1 - inv(p1 + .5, p1 + .6, t)), inv(p2 - .2, p2, t) * (1 - inv(p2 + .5, p2 + .6, t)));
+    const roarK = Math.max(inv(p1 + .03, p1 + .12, t) * (1 - inv(p1 + .6, p1 + .72, t)), inv(p2 + .03, p2 + .12, t) * (1 - inv(p2 + .6, p2 + .72, t))); // roar on the follow-through, not on contact
     const hf = angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: .6 + .3 * Math.sin(t * 8), aR, aL, shackles: true, veins: .85, vein: { phase: (t * 2) % 1, t }, mouth: roarK > .3 ? 'roar' : undefined });
     silGlow(hf, 540 + hj, g, 1.9, '#ff2a12', .3 + .4 * roarK + .1 * Math.sin(t * 9), .07 + .05 * roarK, { rot: hrt });
     for (const back of [.09, .05]) { const ar0 = kf(t - back, HR), al0 = kf(t - back, HL); if (Math.abs(ar0 - aR) + Math.abs(al0 - aL) > 40) drawSil(angronFig({ age: 'adult', nails: 6, aR: ar0, aL: al0 }), 540 + hj, g, 1.9, `rgba(255,40,20,${back < .07 ? .35 : .2})`, { rot: kf(t - back, HROT) }); }
@@ -739,7 +739,7 @@ function buildAll() {
     impactBurst(770, g - 400, t0, p1, 150, '#9fd8ff'); impactBurst(310, g - 400, t0, p2, 150, '#9fd8ff');
   }, { vig: .55 });
   bot(p1, off2 + .5, 'THE GREETING'); bot(p2, T.sons - .05, 'THE REPLY');
-  cue(p1 - .12, 'growl', .9, { dur: .9 }); cue(p2 - .12, 'growl', 1.0, { dur: 1.0 }); rageWindow(p1 - .25, p2 + .9, .8, 140);
+  cue(p1 + .04, 'growl', .9, { dur: .9 }); cue(p2 + .04, 'growl', 1.0, { dur: 1.0 }); rageWindow(p1 + .35, p2 + .9, .6, 140);
 
   // ================= 13. THE SONS TAKE THE NAILS =================
   const sonN = [0, 1, 2, 3].map(i => ct('c28') + .55 + i * .5);
@@ -1021,7 +1021,19 @@ function feelingIcon(kind, x, y, r, a) {
     ctx.lineJoin = 'round';
     if (kind === 'heart') { ctx.beginPath(); ctx.moveTo(0, 50); ctx.bezierCurveTo(-90, -10, -40, -70, 0, -30); ctx.bezierCurveTo(40, -70, 90, -10, 0, 50); ctx.fillStyle = '#e8505b'; ctx.strokeStyle = OUT; ctx.lineWidth = 16; ctx.stroke(); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); }
     else if (kind === 'sun') { for (let i = 0; i < 8; i++) { const a2 = i * Math.PI / 4; line(Math.cos(a2) * 45, Math.sin(a2) * 45, Math.cos(a2) * 70, Math.sin(a2) * 70, '#f2c94c', 10); } circle(0, 0, 44, '#f2c94c', OUT, 14); circle(0, 0, 44, null, INK, 4); line(-14, -8, -14, 2, INK, 5); line(14, -8, 14, 2, INK, 5); ctx.beginPath(); ctx.arc(0, 8, 16, .2, Math.PI - .2); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); }
-    else { ctx.beginPath(); ctx.moveTo(-60, 0); ctx.quadraticCurveTo(-20, -50, 10, -10); ctx.lineTo(60, -40); ctx.quadraticCurveTo(40, 10, 10, 20); ctx.quadraticCurveTo(-30, 30, -60, 0); ctx.fillStyle = '#eef3f6'; ctx.strokeStyle = OUT; ctx.lineWidth = 16; ctx.stroke(); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); circle(-30, -6, 5, INK); }
+    else { // dove of peace, facing left, wing raised, olive sprig in its beak
+      const fillOut = (fn, col) => { ctx.beginPath(); fn(); ctx.fillStyle = col; ctx.strokeStyle = OUT; ctx.lineWidth = 16; ctx.stroke(); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); };
+      fillOut(() => { ctx.moveTo(48, 6); ctx.lineTo(82, -6); ctx.lineTo(86, 10); ctx.lineTo(80, 24); ctx.lineTo(46, 18); ctx.closePath(); }, '#e2e8ec'); // tail fan
+      line(56, 6, 84, 4, '#b9c4cc', 3); line(56, 14, 82, 18, '#b9c4cc', 3);
+      fillOut(() => { ctx.moveTo(-44, -6); ctx.bezierCurveTo(-40, 30, 30, 34, 56, 12); ctx.bezierCurveTo(30, 2, 0, -4, -14, -12); ctx.closePath(); }, '#f4f7f9'); // body
+      fillOut(() => { ctx.arc(-40, -20, 20, 0, Math.PI * 2); }, '#f4f7f9'); // head
+      fillOut(() => { ctx.moveTo(-58, -24); ctx.lineTo(-76, -17); ctx.lineTo(-58, -13); ctx.closePath(); }, '#e9a640'); // beak
+      circle(-45, -24, 4.5, INK);
+      fillOut(() => { ctx.moveTo(-14, -6); ctx.bezierCurveTo(-30, -60, 10, -96, 52, -92); ctx.lineTo(40, -76); ctx.lineTo(54, -70); ctx.lineTo(40, -56); ctx.lineTo(50, -48); ctx.lineTo(34, -36); ctx.bezierCurveTo(26, -18, 10, -8, -14, -6); ctx.closePath(); }, '#ffffff'); // raised wing, feather tips
+      line(-4, -30, 30, -70, '#c9d3da', 3); line(4, -18, 36, -46, '#c9d3da', 3);
+      line(-74, -16, -96, -2, '#4f7a2a', 4); // olive sprig
+      for (const [lx, ly, ra] of [[-82, -10, -.9], [-90, -4, .5], [-96, 2, -.6]]) { ctx.save(); ctx.translate(lx, ly); ctx.rotate(ra); ctx.beginPath(); ctx.ellipse(0, 0, 9, 4, 0, 0, Math.PI * 2); ctx.fillStyle = '#7ab04a'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke(); ctx.restore(); }
+    }
   }));
 }
 

@@ -191,19 +191,39 @@ function _drawFig(fig, x, y, s, o = {}) {
 let LIGHT = null, _litC = null, _litS = null;
 function setLight(L) { LIGHT = L; }
 const _shrink = {};
+let _litB = null;
 function litCanvases() {
   if (!_litC) { _litC = document.createElement('canvas'); _litC.width = W; _litC.height = H; }
+  if (!_litB) { _litB = document.createElement('canvas'); _litB.width = W; _litB.height = H; }
   if (!_litS) { _litS = document.createElement('canvas'); _litS.width = Math.ceil(W / 3) + 2; _litS.height = Math.ceil(H / 3) + 2; _shrink[3] = _litS; }
 }
 function shrinkCanvas(q) { litCanvases(); if (!_shrink[q]) { const c = document.createElement('canvas'); c.width = Math.ceil(W / q) + 2; c.height = Math.ceil(H / q) + 2; _shrink[q] = c; } return _shrink[q]; }
-// a figure's silhouette, drawn opaque offscreen, softened (shrink + stretch) and laid down at alpha a; place(c) positions it
+// device-space box around a figure drawn by drawSil(fig, 0, 0, s, {rot}) under matrix M, snapped to multiples of q
+function figBox(fig, M, s, rot, pad, q = 1, tight = false) { // tight: body only (no weapons or Nails)
+  const g = fig.geo, hw = (tight ? Math.max(g.bw / 2 + g.armLen + 24, g.hr + 30) : g.hr * 2 + g.armLen + 90) * s, top = (tight ? g.headY - g.hr - 40 : g.headY - g.hr * 1.8 - 80) * s, bot = (tight ? 14 : 40) * s;
+  const cr = Math.cos(rot || 0), sr = Math.sin(rot || 0);
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [lx, ly] of [[-hw, top], [hw, top], [-hw, bot], [hw, bot]]) {
+    const px = lx * cr - ly * sr, py = lx * sr + ly * cr, X = M.a * px + M.c * py + M.e, Y = M.b * px + M.d * py + M.f;
+    x0 = Math.min(x0, X); y0 = Math.min(y0, Y); x1 = Math.max(x1, X); y1 = Math.max(y1, Y);
+  }
+  x0 = Math.max(0, Math.floor((x0 - pad) / q) * q); y0 = Math.max(0, Math.floor((y0 - pad) / q) * q);
+  x1 = Math.min(Math.floor(W / q) * q, Math.ceil((x1 + pad) / q) * q); y1 = Math.min(Math.floor(H / q) * q, Math.ceil((y1 + pad) / q) * q);
+  return x1 - x0 < 2 || y1 - y0 < 2 ? null : [x0, y0, x1 - x0, y1 - y0];
+}
+// a figure's silhouette, drawn opaque offscreen, softened (shrink + stretch) and laid down at alpha a; place(c) positions it.
+// Works only inside the figure's box, so it stays cheap.
 function softSil(fig, s, col, a, o, place, op = 'source-over', q = 3) {
-  if (a <= .01) return; litCanvases();
+  if (a <= .01 || !fig.geo) return; litCanvases();
   const main = ctx, c2 = _litC.getContext('2d'), m = main.getTransform();
-  c2.setTransform(1, 0, 0, 1, 0, 0); c2.globalCompositeOperation = 'source-over'; c2.globalAlpha = 1; c2.clearRect(0, 0, W, H);
-  c2.setTransform(m); place(c2); ctx = c2; drawSil(fig, 0, 0, s, col, { flip: o.flip, rot: o.rot, a: 1 }); ctx = main;
-  const sc = shrinkCanvas(q), c3 = sc.getContext('2d'); c3.globalCompositeOperation = 'copy'; c3.imageSmoothingEnabled = true; c3.imageSmoothingQuality = 'medium'; c3.drawImage(_litC, 0, 0, W, H, 0, 0, W / q, H / q);
-  const ga = main.globalAlpha; main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = clamp(a) * ga; main.globalCompositeOperation = op; main.imageSmoothingEnabled = true; main.drawImage(sc, 0, 0, W / q, H / q, 0, 0, W, H); main.restore();
+  c2.setTransform(m); place(c2); const M = c2.getTransform();
+  const box = figBox(fig, M, s, o.rot, 3 * q + 6, q); if (!box) return; const [x0, y0, bw, bh] = box;
+  c2.setTransform(1, 0, 0, 1, 0, 0); c2.globalCompositeOperation = 'source-over'; c2.globalAlpha = 1; c2.clearRect(x0, y0, bw, bh);
+  c2.setTransform(M); ctx = c2; drawSil(fig, 0, 0, s, col, { flip: o.flip, rot: o.rot, a: 1, noAcc: o.noAcc }); ctx = main;
+  const sc = shrinkCanvas(q), c3 = sc.getContext('2d'); c3.globalCompositeOperation = 'copy'; c3.imageSmoothingEnabled = true; c3.imageSmoothingQuality = 'medium';
+  c3.drawImage(_litC, x0, y0, bw, bh, x0 / q, y0 / q, bw / q, bh / q);
+  const ga = main.globalAlpha; main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = clamp(a) * ga; main.globalCompositeOperation = op; main.imageSmoothingEnabled = true;
+  main.drawImage(sc, x0 / q, y0 / q, bw / q, bh / q, x0, y0, bw, bh); main.restore();
 }
 // shadow cast on the ground away from the light. LIGHT.cast = { a, flat (>0 falls behind the figure, <0 toward camera), len, gy (ground for airborne figures) }
 function castShadow(fig, x, y, s, o = {}) {
@@ -213,44 +233,47 @@ function castShadow(fig, x, y, s, o = {}) {
   const h = Math.max(160, Math.abs(gy - L.y)), skew = clamp((x - L.x) / h, -2, 2) * (C.len ?? 1), flat = C.flat ?? -.28;
   softSil(fig, s, C.col || '#0a0614', a, o, c => { c.translate(x, gy); c.transform(1, 0, -skew, flat, 0, 0); });
 }
+// Shading: the figure's body silhouette (no Nails, weapons or chains, which would carve holes) is rasterised once;
+// each band is that raster minus a shifted copy of itself, so a figure costs one silhouette draw however many bands it has.
 function litPass(fig, x, y, s, o = {}) {
   const L = LIGHT; if (!L || o.lit === false || s < (L.minS ?? .8) || !fig.geo) return;
   const a = (o.a ?? 1); if (a <= .02) return;
   litCanvases();
-  const main = ctx, c2 = _litC.getContext('2d'), m = main.getTransform(), g = fig.geo;
+  const main = ctx, c2 = _litC.getContext('2d'), cb = _litB.getContext('2d'), m = main.getTransform(), g = fig.geo;
   let dx = L.x - x, dy = L.y - (y + (g.bodyTop + g.bh * .2) * s); const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
-  const hw = g.hr * 2 + g.armLen + 90, top = g.headY - g.hr * 1.8 - 80, R = Math.max(hw, -top) * s;
-  const pts = o.rot ? [[x - R, y - R], [x + R, y - R], [x - R, y + R], [x + R, y + R]] : [[x - hw * s, y + top * s], [x + hw * s, y + top * s], [x - hw * s, y + 40 * s], [x + hw * s, y + 40 * s]];
-  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-  for (const [px, py] of pts) { const X = m.a * px + m.c * py + m.e, Y = m.b * px + m.d * py + m.f; x0 = Math.min(x0, X); y0 = Math.min(y0, Y); x1 = Math.max(x1, X); y1 = Math.max(y1, Y); }
-  x0 = Math.max(0, Math.floor(x0 - 8)); y0 = Math.max(0, Math.floor(y0 - 8)); x1 = Math.min(W, Math.ceil(x1 + 8)); y1 = Math.min(H, Math.ceil(y1 + 8));
-  const bw = x1 - x0, bh = y1 - y0; if (bw < 2 || bh < 2) return;
-  const so = { flip: o.flip, rot: o.rot, a: 1 }, sc = Math.hypot(m.a, m.b);
-  const band = (off, col, op, k, blur) => {
-    if (k <= .01) return;
-    c2.setTransform(1, 0, 0, 1, 0, 0); c2.globalCompositeOperation = 'source-over'; c2.globalAlpha = 1; c2.clearRect(x0, y0, bw, bh);
-    c2.setTransform(m); ctx = c2;
-    drawSil(fig, x, y, s, '#000', so);
-    if (off) { c2.globalCompositeOperation = 'destination-out'; drawSil(fig, x + off[0], y + off[1], s, '#000', so); }
-    ctx = main;
-    c2.setTransform(1, 0, 0, 1, 0, 0); c2.globalCompositeOperation = 'source-in'; if (col === 'halftone') { texLib(); TEX.halftone.pat.setTransform(new DOMMatrix()); c2.fillStyle = TEX.halftone.pat; } else c2.fillStyle = `rgb(${col})`; c2.fillRect(x0, y0, bw, bh);
-    main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = clamp(k); main.globalCompositeOperation = op;
-    if (blur) { // soften cheaply: shrink the mask and stretch it back with bilinear filtering (canvas blur filters are slow here)
-      const q = 3, sx = x0 / q, sy = y0 / q, sw = Math.ceil(bw / q), sh = Math.ceil(bh / q);
-      const c3 = _litS.getContext('2d'); c3.globalCompositeOperation = 'copy'; c3.imageSmoothingEnabled = true;
-      c3.drawImage(_litC, x0, y0, bw, bh, sx, sy, sw, sh);
-      main.imageSmoothingEnabled = true; main.drawImage(_litS, sx, sy, sw, sh, x0, y0, bw, bh);
-    } else main.drawImage(_litC, x0, y0, bw, bh, x0, y0, bw, bh);
+  const M0 = new DOMMatrix([m.a, m.b, m.c, m.d, m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]);
+  const box = figBox(fig, M0, s, o.rot, 14, 3, true); if (!box) return; const [x0, y0, bw, bh] = box;
+  cb.setTransform(1, 0, 0, 1, 0, 0); cb.globalCompositeOperation = 'source-over'; cb.globalAlpha = 1; cb.clearRect(x0, y0, bw, bh);
+  cb.setTransform(m); ctx = cb; drawSil(fig, x, y, s, '#000', { flip: o.flip, rot: o.rot, a: 1, noAcc: true }); ctx = main;
+  const sc = Math.hypot(m.a, m.b), dev = (ox, oy) => [m.a * ox + m.c * oy, m.b * ox + m.d * oy];
+  const band = (off, col, op, k, soft, dotsK = 0) => {
+    if (k <= .01 && dotsK <= .01) return;
+    c2.setTransform(1, 0, 0, 1, 0, 0); c2.globalAlpha = 1; c2.globalCompositeOperation = 'source-over'; c2.clearRect(x0, y0, bw, bh);
+    c2.drawImage(_litB, x0, y0, bw, bh, x0, y0, bw, bh);
+    if (off) { const [ox, oy] = dev(off[0], off[1]); c2.globalCompositeOperation = 'destination-out'; c2.drawImage(_litB, x0, y0, bw, bh, x0 + ox, y0 + oy, bw, bh); }
+    c2.globalCompositeOperation = 'source-in'; c2.fillStyle = `rgb(${col})`; c2.fillRect(x0, y0, bw, bh);
+    main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalCompositeOperation = op;
+    if (k > .01) {
+      main.globalAlpha = clamp(k);
+      if (soft) { // soften cheaply: shrink the mask and stretch it back with bilinear filtering (canvas blur filters are slow here)
+        const c3 = _litS.getContext('2d'); c3.globalCompositeOperation = 'copy'; c3.imageSmoothingEnabled = true;
+        c3.drawImage(_litC, x0, y0, bw, bh, x0 / 3, y0 / 3, bw / 3, bh / 3);
+        main.imageSmoothingEnabled = true; main.drawImage(_litS, x0 / 3, y0 / 3, bw / 3, bh / 3, x0, y0, bw, bh);
+      } else main.drawImage(_litC, x0, y0, bw, bh, x0, y0, bw, bh);
+    }
+    if (dotsK > .01) { // halftone dots inside the same mask
+      texLib(); TEX.halftone.pat.setTransform(new DOMMatrix()); c2.globalCompositeOperation = 'source-in'; c2.fillStyle = TEX.halftone.pat; c2.fillRect(x0, y0, bw, bh);
+      main.globalCompositeOperation = 'multiply'; main.globalAlpha = clamp(dotsK); main.drawImage(_litC, x0, y0, bw, bh, x0, y0, bw, bh);
+    }
     main.restore();
   };
   const d = (L.d ?? 18) * 1.45 * s;
-  if (L.wash) band(null, L.wash[0], L.wash[2] || 'multiply', L.wash[1] * a, 0);
-  band([dx * d, dy * d], L.shade || '40,30,70', 'multiply', (L.k ?? .5) * 1.12 * a, 4 * sc);
-  if (L.dots !== 0) band([dx * d * 1.15, dy * d * 1.15], 'halftone', 'multiply', (L.dots ?? .22) * a, 0);
-  band([-dx * d * .3, -dy * d * .3], L.col, 'screen', (L.rim ?? .5) * 1.25 * a, 0);
+  if (L.wash) band(null, L.wash[0], L.wash[2] || 'multiply', L.wash[1] * a, false);
+  band([dx * d, dy * d], L.shade || '40,30,70', 'multiply', (L.k ?? .5) * 1.12 * a, true, L.dots === 0 ? 0 : (L.dots ?? .22) * a);
+  band([-dx * d * .3, -dy * d * .3], L.col, 'screen', (L.rim ?? .5) * 1.25 * a, false);
   const R2 = L.rim2; if (R2 && R2.k > .02) {
     let ex = R2.x - x, ey = R2.y - (y + (g.bodyTop + g.bh * .2) * s); const l2 = Math.hypot(ex, ey);
-    if (l2 > 160) { ex /= l2; ey /= l2; band([-ex * d * .45, -ey * d * .45], R2.col, 'screen', R2.k * a * clamp(1.4 - l2 / 900), 3 * sc); }
+    if (l2 > 160) { ex /= l2; ey /= l2; band([-ex * d * .45, -ey * d * .45], R2.col, 'screen', R2.k * a * clamp(1.4 - l2 / 900), true); }
   }
 }
 function silGlow(fig, x, y, s, col, a, grow = .1, o = {}, op = 'lighter', q = 8) {
@@ -406,13 +429,15 @@ function drawSil(fig, x, y, s, color, o = {}) {
   ctx.save(); ctx.globalAlpha *= a; ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale(flip ? -s : s, s);
   ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (const it of fig.items) {
-    if (it.noOut) continue;
+    if (it.noOut || (o.noAcc && it.acc)) continue;
     if (it.k === 'l') { ctx.lineWidth = it.w + 4; ctx.beginPath(); ctx.moveTo(it.x1, it.y1); ctx.lineTo(it.x2, it.y2); ctx.stroke(); continue; }
     ctx.lineWidth = 4; figPath(it); ctx.fill(); ctx.stroke();
   }
   ctx.restore();
 }
 
+// items added inside fn are accessories: kept out of the shading masks (they would carve holes in the shadow bands)
+function accItems(f, fn) { const i0 = f.items.length; fn(); for (let i = i0; i < f.items.length; i++) f.items[i].acc = true; }
 // ----- humanoid builder -----
 // Feet at (0,0). Angles in degrees: 0 = arm hanging down, 90 = pointing to +x, 180 = straight up, -90 = pointing to -x.
 function humanoid(o) {
@@ -438,11 +463,11 @@ function humanoid(o) {
   const drawArm = (side, a, behind) => {
     const [hx, hy] = armEnd(side, a);
     const item = o['item' + (side > 0 ? 'R' : 'L')];
-    if (item && item.under) item.fn(f, hx, hy, a, geo);
+    if (item && item.under) accItems(f, () => item.fn(f, hx, hy, a, geo));
     f.limb(side * sx, sy, hx, hy, armW, o.armColor || skin);
     if (o.cuffs) f.rr(hx - 13 + Math.sin(a * D2R) * -8, hy - 12 + Math.cos(a * D2R) * -8, 26, 12, 4, o.cuffs);
     f.c(hx, hy, handR, o.handColor || skin);
-    if (item && !item.under) item.fn(f, hx, hy, a, geo);
+    if (item && !item.under) accItems(f, () => item.fn(f, hx, hy, a, geo));
   };
   if (o.armBehind === 'L') drawArm(-1, o.aL ?? -10, true);
   if (o.armBehind === 'R') drawArm(1, o.aR ?? 10, true);
@@ -461,7 +486,7 @@ function humanoid(o) {
     face(f, 0, headY, hr, o);
     if (o.hairFront) o.hairFront(f, geo);
   }
-  if (o.headTop) o.headTop(f, geo);
+  if (o.headTop) accItems(f, () => o.headTop(f, geo));
   if (o.front) o.front(f, geo);
   f.geo = geo;
   return f;
