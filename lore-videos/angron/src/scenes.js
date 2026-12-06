@@ -55,6 +55,12 @@ function postFX(t) { // impact frames + RGB split, applied over the scene (capti
   rgbSplit(chroma);
 }
 function scene(from, to, draw, o = {}) { SCENES.push({ from, to, draw, ...o }); }
+// camera arc: the focal plane (the characters, depth 1) stays put while layers at depth d slide by ARC * (1 - d):
+// far layers drift with the arc, near ones sweep against it, as when a camera circles its subject
+let ARC = 0;
+function depth(d, fn) { if (!ARC) return fn(); ctx.save(); ctx.translate(ARC * (1 - d), 0); fn(); ctx.restore(); }
+// soft foreground: drawn out of focus (blurred) at depth d
+function fg(d, blur, fn) { depth(d, () => { ctx.save(); ctx.filter = `blur(${blur}px)`; fn(); ctx.restore(); }); }
 function capGroup(t0, t1, lines) { CAPS.push({ t0, t1, lines }); }
 // time each caption word from the VO: match it, in order, against the timeline's spoken words from the line's start;
 // words the VO doesn't say verbatim are spaced evenly between their matched neighbours
@@ -441,8 +447,11 @@ function buildAll() {
     blood(HITS[3][1][0], HITS[3][1][1], inv(hit1, hit1 + .8, t0), 6, 8, 160);
     blood(HITS[5][1][0], HITS[5][1][1], inv(hit3, hit3 + 1.1, t0), 5, 18, 320);
     debris(530, g, t0, hit3, 85, 14, '#8a5634', 1.1); debris(880, g, t0, hit3, 86, 8, '#8a5634', .8);
+    arenaFG(t);
   }, { vig: .5, dust: ['255,225,190', 36] });
   bot(T.arena + .15, hA - .1, 'YEARS LATER', 58);
+  // the camera arcs with the exchange: drifts left over the parries, swings right as Angron drives forward
+  SCENES[SCENES.length - 1].arc = (t, lt) => { const m = (kf(t - .12, A_X) + kf(t - .12, G_X)) / 2; return (m - 600) * .55 + Math.sin(lt * .9) * 10; };
   bot(m1 - .1, m2 - .05, 'THE CHARGE'); bot(m2, m3 - .05, 'THE CHAIN'); bot(m3, T.masters - .05, 'THE AXE');
 
   // ================= 6a. THE MASTERS =================
@@ -648,7 +657,12 @@ function buildAll() {
     }
     figs.sort((p, q) => p[0] - q[0]).forEach(f => f[1]());
     snow(t, 5, 110, .9);
-  }, { vig: .5 });
+    fg(1.9, 8, () => {
+      const x = 980 - lt * 60;
+      poly([[x - 260, H + 20], [x - 150, 1650], [x - 20, 1600], [x + 120, 1690], [x + 260, H + 20]], '#141a33');
+      ctx.save(); ctx.translate(x - 60, 1640); rect(-12, -500, 24, 520, '#10142a'); for (let j = 0; j < 5; j++) { const y = -450 + j * 90, w = 50 + j * 20; poly([[0, y - 36], [w, y + 46], [-w * .8, y + 42]], '#10142a'); } ctx.restore();
+    });
+  }, { vig: .5, arc: (t, lt) => -20 + lt * 9 });
 
   // ================= 10. THE ARMIES / FAMILY =================
   cue(T.army + .1, 'march', 1, { dur: T.emperor - T.army });
@@ -773,8 +787,9 @@ function buildAll() {
     }
     flash(t < teleT + .45 ? E.inQ(inv(teleT + .1, teleT + .45, t)) : 1 - inv(teleT + .45, teleT + 1.2, t), '#fff');
     snow(t, 8, 110, .85);
+    fg(2.2, 6, () => { for (let i = 0; i < 9; i++) { const r = rng(400 + i), q = ((t * (.08 + r() * .06) + r()) % 1); circle(r() * W + Math.sin(t * .7 + i) * 60, -80 + q * (H + 160), 16 + r() * 22, `rgba(235,240,255,${.5 + r() * .3})`); } });
     alpha(inv(T.hall - .45, T.hall, t), () => rect(0, 0, W, H, '#000'));
-  }, { vig: .55 });
+  }, { vig: .55, arc: (t, lt) => -lt * 7 });
   const teleT = ct('c24') + .95;
   impact(teleT + .4, 22, 'teleport', 1.3, { chroma: 14 }); cue(ct('c25') + .3, 'charge', .8);
 
@@ -830,7 +845,8 @@ function buildAll() {
     if (tagAt) tag('LEGION MASTER GHEER', tagAt[0], tagAt[1]);
     bub.forEach(([bx, by]) => bubble(bx, by, t));
     impactBurst(770, g - 400, t0, p1, 150, '#9fd8ff'); impactBurst(310, g - 400, t0, p2, 150, '#9fd8ff');
-  }, { vig: .55 });
+    { const q = E.io(clamp(lt / 2.6)); if (q < 1) fg(2.1, 10, () => { const x = -230 + q * 1520; rect(x, -40, 190, H + 80, '#05070c'); rect(x + 30, -40, 26, H + 80, 'rgba(90,110,150,.35)'); }); }
+  }, { vig: .55, arc: (t, lt) => 40 - 80 * E.io(clamp(lt / 2.6)) });
   bot(p1, off2 + .5, 'THE GREETING'); bot(p2, T.sons - .05, 'THE REPLY');
   cue(p1 + .04, 'growl', .9, { dur: .9 }); cue(p2 + .04, 'growl', 1.0, { dur: 1.0 }); rageWindow(p1 + .35, p2 + .9, .6, 140);
 
@@ -987,15 +1003,24 @@ function podShape(x, y, s, fire, open = 0) {
     ctx.beginPath(); ctx.ellipse(0, -20, 28, 38 * (1 - open * .7), 0, 0, 7); ctx.fillStyle = '#ffd25a'; ctx.shadowColor = '#ffcc33'; ctx.shadowBlur = 30; ctx.fill(); ctx.shadowBlur = 0; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
   });
 }
+function arenaFG(t, dusk) {
+  const c = dusk ? '#1e0806' : '#2e1408', c2 = dusk ? '#2c0e0a' : '#40200e';
+  fg(1.75, 6, () => {
+    ctx.save(); ctx.translate(230, 1770); ctx.rotate(-.3); rect(-330, -20, 600, 40, c); poly([[270, -40], [370, 0], [270, 40]], c2); ctx.restore();
+    ctx.beginPath(); ctx.ellipse(70, 1870, 210, 115, -.2, 0, 7); ctx.fillStyle = c2; ctx.fill(); ctx.lineWidth = 30; ctx.strokeStyle = c; ctx.stroke();
+    ctx.save(); ctx.translate(1005, 1960); ctx.rotate(.1); rect(-42, -560, 84, 600, c); poly([[-42, -560], [0, -640], [42, -560]], c); ctx.restore();
+  });
+}
 function arenaBG(t, o = {}) {
   const { excite = .5, dusk = false, flee = 0 } = o;
-  rect(0, 0, W, H, vgrad(0, 840, dusk ? [[0, '#3a0f14'], [1, '#a2301e']] : [[0, '#a8401f'], [1, '#e48a46']]));
-  sun(820, 380, 80, dusk ? '#f0a070' : '#f6e3b4', dusk ? 'rgba(255,140,100,' : 'rgba(255,220,170,');
+  rect(-120, 0, W + 240, H, vgrad(0, 840, dusk ? [[0, '#3a0f14'], [1, '#a2301e']] : [[0, '#a8401f'], [1, '#e48a46']]));
+  depth(.2, () => sun(820, 380, 80, dusk ? '#f0a070' : '#f6e3b4', dusk ? 'rgba(255,140,100,' : 'rgba(255,220,170,'));
+  ctx.save(); if (ARC) ctx.translate(ARC * .5, 0); // stands and crowd at depth .5
   const tiers = [[520, '#a9673d'], [650, '#b8754a'], [780, '#a9673d']];
   for (let k = 0; k < 3; k++) {
-    const [y, c] = tiers[k]; rect(0, y, W, 140, c); line(0, y, W, y, INK, 4);
+    const [y, c] = tiers[k]; rect(-120, y, W + 240, 140, c); line(-120, y, W + 120, y, INK, 4);
     const r = rng(100 + k); const n = 26;
-    for (let i = 0; i < n; i++) {
+    for (let i = -3; i < n + 3; i++) {
       const x = i * (W / (n - 1)) + (k % 2) * 18, bob = Math.sin(t * (5 + excite * 6) + i * 1.7 + k) * (3 + excite * 6);
       const col = ['#4a2a1c', '#5a3424', '#3b2216', '#6a3f2a'][Math.floor(r() * 4)];
       const hy = y + 30 + bob; ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(x - 20, hy + 12, 40, 70, 12); ctx.fill(); circle(x, hy, 18, col);
@@ -1008,10 +1033,13 @@ function arenaBG(t, o = {}) {
   rect(bx - 170, by, 340, 110, '#3a2230'); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(bx - 170, by, 340, 110);
   for (let i = 0; i < 3; i++) { const x = bx - 90 + i * 90 + flee * (i - 1) * 240, a = 1 - flee; alpha(a, () => { circle(x, by + 50, 22, '#f3dccb', INK, 3); poly([[x - 16, by + 34], [x + 16, by + 34], [x + 11, by - 4], [x - 11, by - 4]], '#5b2d82', INK, 3); }); }
   rect(bx - 170, by + 80, 340, 30, '#d8ae3d');
-  // podium wall with gates
-  rect(0, 920, W, 150, '#8f5634'); line(0, 920, W, 920, INK, 5);
-  texFill('stone', 0, 922, W, 148, 1);
-  for (let i = 0; i < 6; i++) { const x = 60 + i * 180; ctx.fillStyle = '#2a140c'; ctx.beginPath(); ctx.roundRect(x, 945, 110, 125, [55, 55, 0, 0]); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); }
+  ctx.restore();
+  // podium wall with gates (depth .8)
+  ctx.save(); if (ARC) ctx.translate(ARC * .2, 0);
+  rect(-120, 920, W + 240, 150, '#8f5634'); line(-120, 920, W + 120, 920, INK, 5);
+  texFill('stone', -120, 922, W + 240, 148, 1);
+  for (let i = -1; i < 7; i++) { const x = 60 + i * 180; ctx.fillStyle = '#2a140c'; ctx.beginPath(); ctx.roundRect(x, 945, 110, 125, [55, 55, 0, 0]); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); }
+  ctx.restore();
   rect(0, 1070, W, H - 1070, vgrad(1070, H, dusk ? [[0, '#9a4a2c'], [1, '#5e2a18']] : [[0, '#dca064'], [1, '#b06a3a']]));
   texFill('sand', 0, 1072, W, H - 1072, 1); texFill('sand', 0, 1072, W, H - 1072, .5, 'source-over', 2.2);
   line(0, 1070, W, 1070, INK, 5);
@@ -1022,8 +1050,8 @@ function snowBG(t, o = {}) {
   const night = o.night;
   rect(0, 0, W, H, vgrad(0, H * .8, night ? [[0, '#0b0f26'], [1, '#2b3560']] : [[0, '#141a36'], [.6, '#3b4a7a'], [1, '#8494bf']]));
   stars(17, 160, t, { y1: 900 });
-  mountainRange(760, night ? '#2a3360' : '#56669a', 51, 380, '#e2e9f6');
-  mountainRange(1000, night ? '#1d2448' : '#3c4a7c', 52, 300, '#c8d3ea');
+  depth(.25, () => mountainRange(760, night ? '#2a3360' : '#56669a', 51, 380, '#e2e9f6'));
+  depth(.5, () => mountainRange(1000, night ? '#1d2448' : '#3c4a7c', 52, 300, '#c8d3ea'));
   ctx.beginPath(); ctx.moveTo(0, 1180); ctx.quadraticCurveTo(540, 1080, W, 1220); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
   ctx.fillStyle = vgrad(1100, H, night ? [[0, '#aab6d2'], [1, '#6c7aa0']] : [[0, '#e8eef8'], [1, '#aeb9d4']]); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.stroke();
   texFill('snow', null, null, null, null, 1);
@@ -1031,7 +1059,7 @@ function snowBG(t, o = {}) {
 function nightSnowBG(t) {
   rect(0, 0, W, H, vgrad(0, H * .8, [[0, '#070b20'], [1, '#1f2a55']]));
   stars(18, 260, t, { y1: 1100 });
-  mountainRange(980, '#141a38', 61, 360, '#7a88b4');
+  depth(.3, () => mountainRange(980, '#141a38', 61, 360, '#7a88b4'));
   ctx.beginPath(); ctx.moveTo(0, 1300); ctx.quadraticCurveTo(540, 1240, W, 1320); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
   ctx.fillStyle = vgrad(1240, H, [[0, '#8e9cc2'], [1, '#4c5880']]); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.stroke();
   texFill('snow', null, null, null, null, 1);
@@ -1080,14 +1108,17 @@ function hallShafts(t, a) {
   });
 }
 function hallBG(t, dark) {
-  rect(0, 0, W, H, vgrad(0, H, [[0, '#121722'], [1, '#222a37']]));
-  texFill('metal', 0, 0, W, 1280, .8);
+  rect(-120, 0, W + 240, H, vgrad(0, H, [[0, '#121722'], [1, '#222a37']]));
+  ctx.save(); if (ARC) ctx.translate(ARC * .55, 0); // far wall and window at depth .45
+  texFill('metal', -120, 0, W + 240, 1280, .8);
   // window
   ctx.save(); ctx.beginPath(); ctx.roundRect(260, 180, 560, 760, [280, 280, 10, 10]); ctx.clip(); rect(0, 0, W, H, '#05070d'); stars(19, 120, t, { drift: 10 }); planet(700, 900, 260, t, { base: ['#c58955', '#7b4527'], land: '#5e341d', seed: 4 }); ctx.restore();
   ctx.beginPath(); ctx.roundRect(260, 180, 560, 760, [280, 280, 10, 10]); ctx.strokeStyle = '#3d4757'; ctx.lineWidth = 26; ctx.stroke(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
   line(540, 180, 540, 940, '#3d4757', 14); line(260, 560, 820, 560, '#3d4757', 14);
+  ctx.restore(); ctx.save(); if (ARC) ctx.translate(ARC * .2, 0);
   for (const x of [60, 1020]) { rect(x - 60, 0, 120, 1300, vgrad(0, 1300, [[0, '#2b3442'], [1, '#384354']])); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(x - 60, -10, 120, 1310); for (let j = 0; j < 9; j++) circle(x, 80 + j * 140, 8, '#56637a', INK, 2); }
   texFill('metal', 0, 0, 120, 1300, .9); texFill('metal', 960, 0, 120, 1300, .9);
+  ctx.restore();
   rect(0, 1280, W, H - 1280, vgrad(1280, H, [[0, '#2a323f'], [1, '#141920']])); line(0, 1280, W, 1280, INK, 5);
   texFill('metal', 0, 1282, W, H - 1282, .6, 'source-over', 1.6);
   for (let i = -6; i <= 6; i++) line(540 + i * 60, 1280, 540 + i * 260, H, 'rgba(120,150,190,.15)', 3);
@@ -1190,7 +1221,7 @@ function renderFrame(t) {
   const [zx, zy, zk] = zoomAt(t);
   if (zk) { ctx.translate(zx, zy); ctx.scale(1 + zk, 1 + zk); ctx.translate(-zx, -zy); }
   for (const c of CUTINS) if (t >= c.t && t < c.t + c.d) { const z = c.z * (1 + .04 * (t - c.t) / c.d); ctx.translate(c.x, c.y); ctx.scale(z, z); ctx.translate(-c.x, -c.y); }
-  LIGHT = null;
+  LIGHT = null; ARC = s.arc ? s.arc(t, lt) : 0;
   s.draw(t, lt);
   if (LIGHT) lightPool(LIGHT);
   LIGHT = null;
