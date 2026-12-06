@@ -138,6 +138,6 @@ version is listed instead. Check out the commit and run `./make_version.sh vN` t
   the end card. The Emperor gets a choir, which returns as an open fifth over the loss music when he takes
   Angron. The themes dip less under the voice than the bed does. Stingers mark five story turns.
 - **v22**: Bug sweep and final master. Foreground blur is worked out at half resolution: a blur filter on the
-  full-size canvas cost up to 230 ms a frame, now about 16 ms with the same look, so the render is a third
-  faster. Beat labels finish fading before the cut. The final encode is CRF 22 (about 58 MB), -14 LUFS with
+  full-size canvas cost up to 230 ms a frame, now about 16 ms with the same look, so a full render takes
+  about a third less time (615 s down to 420 s). Beat labels finish fading before the cut. The final encode is CRF 22 (about 58 MB), -14 LUFS with
   the true peak at -0.5 dBFS after AAC (v12 went 1.2 dB over).
