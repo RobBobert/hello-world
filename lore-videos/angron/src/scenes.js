@@ -324,6 +324,9 @@ function buildAll() {
   const m2 = hit1 + .72, hit2 = m2 + .36, m3 = hit2 + .62, hit3 = m3 + .52;
   const AST = [[hA, .05], [hB, .05], [hC, .08], [hit1, .1], [hit2, .08], [hit3, .17]];
   cutIn(hit1, .2, 700, 1120, 1.5); cutIn(hit3 + .04, .3, 760, 1150, 1.55);
+  [T.arena + .2, T.arena + .72].forEach(ft => cue(ft, 'foot', 1)); [m1 + .08, m1 + .15, m1 + .22].forEach(ft => cue(ft, 'foot', .9));
+  [hA - .12, hB - .12, hC - .26, hit1 - .26, m2 + .1, m3 + .12, hit3 + .5].forEach(rt => cue(rt, 'rattle', 1.2));
+  cue(m3 + .25, 'foot', 1.5); cue(hit3 + .5, 'motif', .9);
   cue(T.arena + .1, 'crowd', 1, { dur: T.masters - T.arena });
   hitFX(hA, .35, { metal: 1, stab: .45, crowd: .35 }); impact(hA, 8, null, 0, { zoom: .025, x: 560, y: 1140 });
   hitFX(hB, .4, { metal: 1, stab: .5, crowd: .4 }); impact(hB, 8, null, 0, { zoom: .025, x: 550, y: 1130 });
@@ -527,7 +530,7 @@ function buildAll() {
   beats.forEach(b => cue(b, 'heart', b > rageT ? 1.15 : .8));
   cue(T.pain + .1, 'tinnitus', 1, { dur: rageT - T.pain - .15 }); cue(T.pain + .2, 'ragedrone', .9, { dur: rageT - T.pain + 1.6 }); cue(rageT + .02, 'growl', 1.1, { dur: 1.5 });
   rageWindow(rageT - .1, T.revolt + .2, 1, 150); rageWindow(T.pain, rageT, .45, 97);
-  cue(rageT - .25, 'gap', 1, { dur: .25 }); cue(rageT, 'sub', 1.2); impact(rageT, 30, 'braam', 1.2, { zoom: .1, x: 540, y: 1000, frame: 'lines', chroma: 12 }); cue(rageT, 'impact', 1);
+  cue(rageT - .25, 'gap', 1, { dur: .25 }); cue(rageT + .95, 'motif', 1.1); cue(rageT, 'sub', 1.2); impact(rageT, 30, 'braam', 1.2, { zoom: .1, x: 540, y: 1000, frame: 'lines', chroma: 12 }); cue(rageT, 'impact', 1);
   scene(T.pain, T.revolt, (t, lt) => {
     const rage = inv(rageT, rageT + .25, t);
     // lub-dub envelope locked to the heart cues
@@ -637,7 +640,9 @@ function buildAll() {
     embers(t, 8, 30, .7);
   }, { vig: .55 });
   bot(snapT, snapT + 1.15, 'THE BREAK');
-  cue(snapT - .02, 'growl', 1.25, { dur: 1.6 }); cue(T.revolt + .1, 'ragedrone', .7, { dur: snapT - T.revolt + .3 });
+  cue(snapT - .02, 'growl', 1.25, { dur: 1.6 });
+  cue(T.revolt + .2, 'creak', 1.5, { dur: snapT - T.revolt - .9 }); cue(snapT - .7, 'creak', 3, { dur: .68 }); cue(snapT + .35, 'motiffrag', .85);
+  for (let i = 0; i < 6; i++) cue(freeT + .25 + i * .09, 'foot', .8); cue(T.revolt + .1, 'ragedrone', .7, { dur: snapT - T.revolt + .3 });
   rageWindow(snapT - .6, snapT + 1.6, 1, 160);
 
   // ================= 9. THE MOUNTAINS =================
@@ -711,7 +716,8 @@ function buildAll() {
 
   // ================= 11. THE GOLDEN STRANGER =================
   const gT = wt('c20', 'golden') - .3, landT = gT + 1.9;
-  cue(T.refuse + .05, 'growl', .7, { dur: 1.1 }); cue(gT, 'shine', 1.1); cue(landT, 'land', .9); cue(landT, 'sub', .9); cue(ct('c21') + .2, 'hum', .8);
+  cue(T.refuse + .05, 'growl', .7, { dur: 1.1 });
+  cue(gT - .1, 'choir', .9, { dur: T.refuse - gT + .4 }); cue(ct('c24') + .1, 'choiro', 1.0, { dur: 2.2 }); cue(gT, 'shine', 1.1); cue(landT, 'land', .9); cue(landT, 'sub', .9); cue(ct('c21') + .2, 'hum', .8);
   impact(landT, 20, null, 0, { zoom: .05, x: 790, y: 1300, dir: [0, 1], chroma: 6 });
   scene(T.emperor, T.hall, (t, lt) => {
     nightSnowBG(t);
@@ -799,7 +805,7 @@ function buildAll() {
   // ================= 12. AMONG THE WAR HOUNDS =================
   const off1 = ct('c27') + .1, p1 = off1 + .95, off2 = p1 + .55, p2 = off2 + .55;
   cue(T.hall + .05, 'shiphum', 1, { dur: T.name - T.hall }); hitFX(p1, 1.1, { metal: 1, stab: 1 }); cue(p1 + .7, 'bodyfall', .8); impact(p1, 26, null, 0, { zoom: .08, dir: [1, 0], x: 770, y: 1100, frame: true }); hitFX(p2, 1.1, { metal: 1, stab: 1 }); cue(p2 + .7, 'bodyfall', .8); impact(p2, 26, null, 0, { zoom: .08, dir: [-1, 0], x: 310, y: 1100, chroma: 5 });
-  cue(off1 + .3, 'step', .6); cue(off2 + .2, 'step', .6);
+  cue(off1 + .3, 'step', .6); cue(off2 + .2, 'step', .6); cue(p1 - .02, 'foot', 1.4); cue(p2 - .02, 'foot', 1.4);
   cutIn(p1, .17, 700, 1100, 1.35); cutIn(p2, .17, 380, 1100, 1.35);
   scene(T.hall, T.sons, (t0, lt) => {
     const t = hitStop(t0, [[p1, .1], [p2, .1]]);
@@ -924,7 +930,7 @@ function buildAll() {
   }, { vig: .45 });
 
   // ================= 15. END CARD =================
-  cue(T.end, 'endhit', .8);
+  cue(T.end, 'endhit', .8); cue(T.end + .45, 'motif', .7);
   scene(T.end, T.fin, (t, lt) => {
     rect(0, 0, W, H, '#1c1512');
     const k1 = inv(ct('c32') - .05, ct('c32') + .2, t), k2 = inv(ct('c33') - .05, ct('c33') + .2, t);
@@ -946,23 +952,25 @@ function buildAll() {
   // ================= CAPTIONS =================
   const G = (t0, t1, ...lines) => capGroup(t0, t1, lines);
   const grey = (text, t) => ({ text, color: CAP_GREY, t }), red = (text, t) => ({ text, color: CAP_RED, t });
-  G(ct('c1'), T.planet - .55, grey('THEY PUT NAILS IN HIS BRAIN...', ct('c1')), red('AND MADE HIM KILL FOR A CROWD.', wt('c1', 'and')));
+  const HEAVY = ['impact', 'boom', 'braam', 'sub', 'stab', 'snap', 'land', 'teleport', 'hit', 'shatter', 'endhit', 'bodyfall', 'clink', 'gate'];
+  const redS = (text, t) => { if (!CUES.some(c => Math.abs(c.t - t) < .35 && HEAVY.includes(c.type))) cue(t - .25, 'sting', .45); return red(text, t); };
+  G(ct('c1'), T.planet - .55, grey('THEY PUT NAILS IN HIS BRAIN...', ct('c1')), redS('AND MADE HIM KILL FOR A CROWD.', wt('c1', 'and')));
   G(ct('c3'), T.pod, grey('A WORLD RULED BY THE HIGH RIDERS.', ct('c3')), red('WHERE SLAVES BLED FOR SPORT.', wt('c3', 'where')));
-  G(ct('c4'), T.sold, grey('THE CHILD FELL FROM THE STARS.', ct('c4')), red('SLAVERS FOUND HIM FIRST.', ct('c5')));
+  G(ct('c4'), T.sold, grey('THE CHILD FELL FROM THE STARS.', ct('c4')), redS('SLAVERS FOUND HIM FIRST.', ct('c5')));
   G(ct('c6'), T.arena, grey('THEY SOLD HIM TO THE FIGHTING PITS', ct('c6')), red("OF DESH'EA.", wt('c6', 'of')));
   G(ct('c7'), T.masters, grey('THE CROWD WANTED BLOOD.', ct('c7')), red('HE GAVE THEM RIVERS.', ct('c8')));
   G(ct('c9'), T.pain, grey('HIS MASTERS WANTED MORE.', ct('c9')), red("SO THEY DROVE THE BUTCHER'S NAILS INTO HIS SKULL.", ct('c10')));
   G(ct('c11'), T.revolt, grey('THE NAILS PUNISHED EVERY FEELING...', ct('c11')), { ...red('EXCEPT RAGE.', ct('c12')), shake: 1 });
   G(ct('c13'), ct('c14') - .05, grey('SO HE TURNED THAT RAGE ON HIS MASTERS.', ct('c13')));
   G(ct('c14'), T.mount, grey('HE BROKE HIS CHAINS.', ct('c14')), red('AND FREED HIS BROTHERS AND SISTERS.', ct('c15')));
-  G(ct('c16'), T.army, grey('THEY FLED INTO THE MOUNTAINS.', ct('c16')), red('HUNDREDS BECAME FIFTY.', ct('c17')));
-  G(ct('c18'), T.emperor, grey("THE HIGH RIDERS' ARMIES CLOSED IN.", ct('c18')), red('ANGRON WOULD DIE WITH HIS FAMILY.', ct('c19')));
+  G(ct('c16'), T.army, grey('THEY FLED INTO THE MOUNTAINS.', ct('c16')), redS('HUNDREDS BECAME FIFTY.', ct('c17')));
+  G(ct('c18'), T.emperor, grey("THE HIGH RIDERS' ARMIES CLOSED IN.", ct('c18')), redS('ANGRON WOULD DIE WITH HIS FAMILY.', ct('c19')));
   G(ct('c20'), ct('c21') - .05, grey('ON THE EVE OF THE FINAL BATTLE...', ct('c20')), red('A GOLDEN STRANGER CAME DOWN FROM THE SKY.', wt('c20', 'golden') - .12));
   G(ct('c21'), T.refuse, grey('HE OFFERED ANGRON A LEGION.', ct('c21')));
-  G(ct('c22'), T.tele, grey('ANGRON REFUSED.', ct('c22')), red('HE WOULD NOT LEAVE THEM.', ct('c23')));
+  G(ct('c22'), T.tele, grey('ANGRON REFUSED.', ct('c22')), redS('HE WOULD NOT LEAVE THEM.', ct('c23')));
   G(ct('c24'), T.hall - .4, grey('SO THE EMPEROR TOOK HIM ANYWAY.', ct('c24')), red('HIS BROTHERS AND SISTERS DIED WITHOUT HIM.', ct('c25')));
   G(ct('c26'), T.sons, grey('HE WOKE AMONG THE WAR HOUNDS...', ct('c26')), red('AND KILLED EVERY OFFICER WHO TRIED TO SPEAK TO HIM.', ct('c27')));
-  G(ct('c28'), T.name, grey('HIS SONS DROVE THE NAILS INTO THEIR OWN SKULLS...', ct('c28')), red('...TO BE LIKE HIM.', ct('c29')));
+  G(ct('c28'), T.name, grey('HIS SONS DROVE THE NAILS INTO THEIR OWN SKULLS...', ct('c28')), redS('...TO BE LIKE HIM.', ct('c29')));
   G(ct('c30'), T.we - .02, grey('HE GAVE THEM A NEW NAME.', ct('c30')));
 
   // a soft whoosh on every hard cut keeps the pacing tight

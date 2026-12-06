@@ -285,7 +285,63 @@ def sfx(kind, g=1.0, dur=None):
         x = saw(38, t) + saw(38.6, t) + .6 * np.sin(2 * np.pi * 76 * t)
         x = lp(x, 160, 4) * (1 + .5 * np.sin(2 * np.pi * 2.2 * t))
         return np.tanh(x * 1.6) * env_asr(n, d * .35, .5) * .32 * g
+    # ---- foley (v21) ----
+    if kind == 'foot':  # bare/booted footfall on sand or stone: soft thud plus grit
+        n = int(.28 * SR)
+        return (kick(95, 50, .28, 16) * .45 + bp(noise(n), 900, 4200) * env_ad(n, .001, .05) * .3) * g
+    if kind == 'rattle':  # shackle chain jingle: a few loose link clinks in quick succession
+        n = int(.5 * SR); x = np.zeros(n); r = np.random.default_rng(int(g * 1000) % 97 + 11)
+        for i in range(5):
+            s0 = int((i * .045 + r.random() * .03) * SR); m = metal([2200 + r.random() * 900, 3900 + r.random() * 1400], .2, 30, .5)
+            x[s0:s0 + len(m)] += m[:n - s0] * (1 - i * .15)
+        return hp(x, 900) * .5 * g
+    if kind == 'creak':  # chain links grinding under load: slow-beating rasp
+        d = dur or 1.0; t = tt(d); n = len(t)
+        rasp = bp(noise(n), 500, 1800) * (.5 + .5 * np.sign(np.sin(2 * np.pi * (7 + 5 * t / d) * t)))
+        groan = np.sin(2 * np.pi * (180 + 40 * np.sin(2 * np.pi * .7 * t)) * t) * .7  # the low groan carries it under the voice
+        return (rasp + groan) * env_asr(n, .15, .2) * .22 * g
+    if kind == 'cloth':  # cape snapping in the air: a flutter of filtered noise
+        n = int(.45 * SR); t = tt(.45)
+        fl = .55 + .45 * np.sin(2 * np.pi * 23 * t)
+        return bp(noise(n), 300, 2200) * env_ad(n, .02, .18) * fl * .5 * g
+    if kind == 'sting':  # caption stinger: short reversed swell into a soft low tom and a glint
+        pre = int(.25 * SR); n = pre + int(.9 * SR); x = np.zeros(n)
+        x[:pre] = hp(noise(pre), 2500) * np.linspace(0, 1, pre) ** 3 * .25
+        tom = kick(130, 72, .6, 9); x[pre:pre + len(tom)] += tom * .55
+        gl = metal([1760, 2637, 3520], .9, 7, .4); x[pre:pre + len(gl)] += gl[:n - pre] * .22
+        return x * g
+    # ---- score (v21): Angron's motif and the Emperor's choir ----
+    if kind in ('motif', 'motiffrag'):  # low brass: D - A - Bb (the minor second is the menace), timpani under the first note
+        notes = [(D2, 0, .42), (A2, .42, .34), (Bb2, .76, 1.1)] if kind == 'motif' else [(A2, 0, .3), (Bb2, .3, .9)]
+        d = max(a + b for _, a, b in notes) + .6; x = np.zeros(int(d * SR))
+        for f, t0, nd in notes:
+            b = brass(f, nd + .35) + brass(f * 2, nd + .35) * .35
+            s0 = int(t0 * SR); x[s0:s0 + len(b)] += b[:len(x) - s0]
+        tim = kick(92, 46, 1.4, 3.2) * .5; x[:len(tim)] += tim[:len(x)]
+        return x * g
+    if kind == 'choir':  # 'aah' voices on D major, swelling in
+        return choir([D3, 185.0, A3, D4], dur or 4.0) * g
+    if kind == 'choiro':  # open fifth, no third: sits over the D-minor loss pad without clashing
+        return choir([D3, A3, D4, A3 * 2], dur or 3.0) * g
     raise ValueError(kind)
+
+
+def brass(f, d, lvl=.11):
+    t = tt(d); n = len(t)
+    x = saw(f * .997, t) + saw(f * 1.003, t) * .8 + saw(f * 2, t) * .2
+    e = env_asr(n, .05, .25)
+    bite = np.clip(env_ad(n, .04, .5, 3.0) * 1.2, 0, 1)  # brightness opens on the attack, closes as the note sustains
+    return (lp(x, 520) * (1 - bite) + lp(x, 1900) * bite) * e * lvl
+
+
+def choir(freqs, d, lvl=.2):
+    t = tt(d); src = np.zeros(len(t))
+    for f in freqs:
+        for v in range(3):
+            vib = 1 + .006 * np.sin(2 * np.pi * (5.1 + v * .37) * t + v * 1.7)
+            src += signal.sawtooth(2 * np.pi * np.cumsum(f * (1 + (v - 1) * .0045) * vib) / SR)
+    y = bp(src, 620, 860) + bp(src, 990, 1200) * .6 + bp(src, 2300, 2650) * .22  # formants of an open 'ah'
+    return y * env_asr(len(t), min(1.4, d * .4), min(1.2, d * .35)) * lvl
 
 
 # ---------------- music ----------------
@@ -383,6 +439,7 @@ def load_vo():
     return np.frombuffer(raw, dtype=np.float32).astype(np.float64)
 
 
+SCORE = {'motif', 'motiffrag', 'choir', 'choiro'}
 SUSTAINED = {'crowd', 'cheer', 'roar', 'charge', 'drill', 'wind', 'march', 'shiphum', 'hum', 'shine', 'gate', 'crowdswell'}
 
 
@@ -408,6 +465,7 @@ def main():
     tl = json.load(open(ROOT / "build/timeline.json"))
     dur = info["duration"]; n = int(dur * SR) + SR
     music = np.zeros((n, 2)); fx = np.zeros((n, 2)); amb = np.zeros((n, 2)); vo = np.zeros(n)
+    score = np.zeros((n, 2))  # featured themes (motif, choir): ducked less than the bed
 
     # music sections with short crossfades
     for sec in info["music"]:
@@ -419,13 +477,14 @@ def main():
         e = min(n, s + len(st)); music[s:e] += st[:e - s]
 
     # sfx: hits stay on top, sustained beds are ducked with the music
-    pans = {'tick': 0, 'chain': -.3, 'clink': .1, 'punch': .25, 'step': .3}
+    pans = {'tick': 0, 'chain': -.3, 'clink': .1, 'punch': .25, 'step': .3, 'motif': 0, 'motiffrag': 0, 'choir': 0, 'choiro': 0, 'sting': 0}
     gaps = []
     for c in info["cues"]:
         if c["type"] == 'gap':
             gaps.append((c["t"], c.get("dur", .2))); continue
         x = sfx(c["type"], c.get("g", 1.0), c.get("dur"))
-        place(amb if c["type"] in SUSTAINED else fx, x, c["t"], 1.0, pans.get(c["type"], (RNG.random() - .5) * .3))
+        bus = score if c["type"] in SCORE else amb if c["type"] in SUSTAINED else fx
+        place(bus, x, c["t"], 1.0, pans.get(c["type"], (RNG.random() - .5) * .3))
 
     # voiceover: level each sentence to a common loudness, then compress
     src = load_vo()
@@ -447,13 +506,14 @@ def main():
         a0, a1 = int(g0 * SR), int((g0 + gd) * SR); r = int(.02 * SR)
         gap_env[a0:a1] = np.minimum(gap_env[a0:a1], .06)
         gap_env[max(0, a0 - r):a0] = np.minimum(gap_env[max(0, a0 - r):a0], np.linspace(1, .06, min(r, a0)))
-    music *= gap_env[:, None]; amb *= gap_env[:, None]
+    music *= gap_env[:, None]; amb *= gap_env[:, None]; score *= gap_env[:, None]
 
     # sidechain-style ducking from the voice activity (smoothed, with lookahead)
     w = int(.25 * SR)
     duck = np.convolve(vo_active, np.ones(w) / w, mode='same')
     duck = np.clip(duck * 1.6, 0, 1)
     music *= (1 - .72 * duck)[:, None]      # about -11 dB under speech
+    music += score * (1 - .45 * duck)[:, None]  # the themes only dip about -5 dB
     amb *= (1 - .6 * duck)[:, None]         # about -8 dB
     fx *= (1 - .3 * duck)[:, None]          # hits keep their punch
     # carve the speech band (300 Hz - 4 kHz) out of the hits while the voice talks;
