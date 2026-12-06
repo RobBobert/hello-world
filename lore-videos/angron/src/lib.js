@@ -122,6 +122,35 @@ function capText(text, x, y, size, color, opts = {}) {
   ctx.restore();
   return totalH;
 }
+// caption laid out word by word (same look as capText): each word pops in at its time; the word being spoken is lit
+function capWords(words, x, y, size, color, t, o = {}) {
+  const { out = 1, maxW = 930, lh = 1.08, hi = null } = o;
+  ctx.save(); ctx.font = `700 ${size}px Oswald`; ctx.textBaseline = 'top'; ctx.textAlign = 'left'; ctx.lineJoin = 'round';
+  const sp = ctx.measureText(' ').width, rows = [[]]; let rw = 0;
+  for (const wd of words) {
+    const w = ctx.measureText(wd.w).width, row = rows[rows.length - 1];
+    if (row.length && rw + sp + w > maxW) { rows.push([]); rw = 0; }
+    rows[rows.length - 1].push({ ...wd, width: w }); rw += (rows[rows.length - 1].length > 1 ? sp : 0) + w;
+  }
+  rows.forEach((row, ri) => {
+    const tw = row.reduce((a, w) => a + w.width, 0) + sp * (row.length - 1), yy = y + ri * size * lh;
+    let cx = x - tw / 2;
+    for (const wd of row) {
+      const k = inv(wd.t, wd.t + .12, t);
+      if (k > 0 && out > 0) {
+        const act = t >= wd.t && t < wd.next, sc = lerp(1.35, 1, E.back(k)) * (act ? 1.07 : 1), wx = cx + wd.width / 2, wy = yy + size / 2;
+        ctx.save(); ctx.globalAlpha *= clamp(k) * out; ctx.translate(wx, wy); ctx.scale(sc, sc); ctx.translate(-wx, -wy);
+        ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(wd.w, cx + size * .03, yy + size * .085);
+        ctx.strokeStyle = '#140d0b'; ctx.lineWidth = size * .13; ctx.strokeText(wd.w, cx, yy);
+        ctx.fillStyle = act && hi ? hi : color; ctx.fillText(wd.w, cx, yy);
+        ctx.restore();
+      }
+      cx += wd.width + sp;
+    }
+  });
+  ctx.restore();
+  return rows.length * size * lh;
+}
 function serifText(text, x, y, size, color, a = 1, weight = 700, spacing = 0) {
   alpha(a, () => {
     ctx.font = `${weight} ${size}px Cinzel`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

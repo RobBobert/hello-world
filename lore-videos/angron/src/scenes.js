@@ -56,6 +56,29 @@ function postFX(t) { // impact frames + RGB split, applied over the scene (capti
 }
 function scene(from, to, draw, o = {}) { SCENES.push({ from, to, draw, ...o }); }
 function capGroup(t0, t1, lines) { CAPS.push({ t0, t1, lines }); }
+// time each caption word from the VO: match it, in order, against the timeline's spoken words from the line's start;
+// words the VO doesn't say verbatim are spaced evenly between their matched neighbours
+function alignWords(text, t0) {
+  const norm = w => w.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const toks = text.split(/\s+/).filter(Boolean);
+  const pool = []; for (const c of TL.clips) for (const w of c.words || []) if (w.t >= t0 - .15) pool.push(w);
+  pool.sort((a, b) => a.t - b.t);
+  const ts = []; let j = 0;
+  for (const tk of toks) {
+    const n = norm(tk); let hit = -1;
+    if (n) for (let k = j; k < Math.min(pool.length, j + 4); k++) if (norm(pool[k].w) === n) { hit = k; break; }
+    if (hit >= 0) { ts.push(Math.max(t0, pool[hit].t)); j = hit + 1; } else ts.push(null);
+  }
+  if (ts[0] == null) ts[0] = t0;
+  for (let i = 1; i < ts.length; i++) if (ts[i] == null) { // fill a run of misses
+    let e = i; while (e < ts.length && ts[e] == null) e++;
+    const a = ts[i - 1], b = e < ts.length ? ts[e] : a + .22 * (e - i + 1);
+    for (let k = i; k < e; k++) ts[k] = a + (b - a) * (k - i + 1) / (e - i + 1);
+    i = e - 1;
+  }
+  for (let i = 1; i < ts.length; i++) ts[i] = Math.max(ts[i], ts[i - 1] + .1); // aligner ties: keep words at least 0.1 s apart
+  return toks.map((w, i) => ({ w, t: ts[i], next: i + 1 < ts.length ? ts[i + 1] : ts[i] + .45 }));
+}
 function bot(t0, t1, text, size = 78) { BOTS.push({ t0, t1, text, size }); }
 
 function buildAll() {
@@ -1117,7 +1140,8 @@ function drawCaptions(t) {
       const k = inv(ln.t, ln.t + .16, t);
       const j = ln.shake && t > ln.t ? ln.shake * (5 + 12 * Math.exp(-(t - ln.t) * 3)) : 0; // trembling text
       const jx = (noise1(t * 43, 21) - .5) * 2 * j, jy = (noise1(t * 47, 22) - .5) * 2 * j;
-      const h = capText(ln.text, W / 2 + jx, y + jy, ln.text.length > 34 ? 68 : 76, ln.color, { a: k * out, sc: lerp(1.22, 1, E.back(k)) });
+      ln.words = ln.words || alignWords(ln.text, ln.t);
+      const h = capWords(ln.words, W / 2 + jx, y + jy, ln.text.length > 34 ? 68 : 76, ln.color, t, { out, hi: ln.color === CAP_RED ? '#ff6a4e' : '#ffffff' });
       y += h + 14;
     }
   }
