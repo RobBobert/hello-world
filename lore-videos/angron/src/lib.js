@@ -576,14 +576,26 @@ function face(f, x, y, r, o) {
       f.c(x + s * ex + lookX, ey + lookY, er * (o.pupil || .5), o.redEyes ? '#5a0a06' : '#2b1a10', { noOut: true, noInk: true });
       f.c(x + s * ex + lookX - er * .2, ey + lookY - er * .22, er * .16, '#fff', { noOut: true, noInk: true });
     }
+    const lid = o.lid ?? (mood === 'rage' ? .3 : mood === 'angry' ? .14 : 0);
+    if (lid > .02) for (const s of [-1, 1]) {
+      const cx = x + s * ex, bkk = Math.max(0, o.brow ?? (mood === 'angry' || mood === 'rage' ? 1 : 0)), tilt = er * .45 * bkk;
+      const yo = ey - er + 2 * er * lid - tilt, yi = ey - er + 2 * er * lid + tilt; // outer, inner edge of the lid
+      const xo = cx + s * (er + 2), xi = cx - s * (er + 2);
+      f.p([[xo, ey - er - 5], [xi, ey - er - 5], [xi, yi], [xo, yo]], o.skin || '#f0dcc6', { noOut: true, noInk: true });
+      f.d(xo - s * 3, yo + 1, xi + s * 3, yi + 1, INK, 3.4);
+    }
   }
-  const by = y - r * .2;
-  if (mood === 'angry' || mood === 'rage' || mood === 'pain') {
-    f.d(x - ex - er, by - r * .08, x - ex * .25, by + r * .07, INK, 5.5);
-    f.d(x + ex + er, by - r * .08, x + ex * .25, by + r * .07, INK, 5.5);
-  } else if (mood === 'sad' || mood === 'worried') {
-    f.d(x - ex - er * .8, by + r * .04, x - ex * .3, by - r * .07, INK, 4.5);
-    f.d(x + ex + er * .8, by + r * .04, x + ex * .3, by - r * .07, INK, 4.5);
+  const by = y - r * .2 + (o.browY || 0) * r;
+  // brow: +1 knitted down (anger), -1 lifted at the middle (grief, fear), anything between; browShake trembles it
+  const bk = o.brow ?? (mood === 'angry' || mood === 'rage' || mood === 'pain' ? 1 : mood === 'sad' || mood === 'worried' ? -1 : 0);
+  if (mood !== 'smug' && Math.abs(bk) > .04) {
+    const a = Math.abs(bk), up = bk > 0, w = up ? lerp(4, 5.5, a) : lerp(4, 4.5, a);
+    for (const sd of [-1, 1]) {
+      const sh = o.browShake ? (noise1(NOW * 31 + sd * 7, 77) - .5) * r * .05 * o.browShake : 0;
+      const ox = x + sd * (ex + er * (up ? 1 : .8)), ix = x + sd * ex * (up ? .25 : .3);
+      const oy = by + sh + (up ? -r * .08 * a : r * .04 * a), iy = by + sh + (up ? r * .07 * a : -r * .07 * a) + (o.knit || 0) * r * .04;
+      f.d(ox, oy, ix, iy, INK, w);
+    }
   } else if (mood === 'smug') {
     f.d(x - ex - er * .7, by + r * .02, x - ex * .3, by + r * .02, INK, 4);
     f.d(x + ex + er * .7, by - r * .04, x + ex * .3, by + r * .02, INK, 4);
@@ -598,11 +610,12 @@ function face(f, x, y, r, o) {
   else if (mouth === 'flat') f.d(x - r * .13, my, x + r * .13, my, INK, 4);
   else if (mouth === 'small') f.d(x - r * .05, my, x + r * .05, my, INK, 3.5);
   else if (mouth === 'open') f.e(x, my + 2, r * .12, r * .1, '#4a1712', { noOut: true, inkW: 3 });
-  else if (mouth === 'roar') { // wide open, teeth top and bottom
-    const mw = r * .3, mh = r * .36, top = my - mh * .35;
+  else if (mouth === 'roar') { // wide open, teeth top and bottom; o.jaw (0..1) opens it by degrees
+    // teeth scale with the opening: a snarl interlocks them, the full roar parts them over a dark throat
+    const jw = o.jaw ?? 1, mw = r * (.24 + .07 * jw), mh = r * (.15 + .31 * jw), top = my - mh * .35, th = 4 + mh * .28;
     f.rr(x - mw, top, mw * 2, mh, mw * .6, '#4a1712', { noOut: true, inkW: 3.4 });
-    f.e(x, top + mh * .78, mw * .55, mh * .18, '#b8323a', { noOut: true, noInk: true });
-    for (let i = 0; i < 5; i++) { const tx = x - mw * .7 + i * mw * .35; f.p([[tx - 6, top + 4], [tx + 6, top + 4], [tx, top + 16]], '#f4efe6', { noOut: true, inkW: 1.5 }); f.p([[tx - 6, top + mh - 4], [tx + 6, top + mh - 4], [tx, top + mh - 15]], '#f4efe6', { noOut: true, inkW: 1.5 }); }
+    f.e(x, top + mh * .8, mw * .55, mh * .16, '#b8323a', { noOut: true, noInk: true });
+    for (let i = 0; i < 5; i++) { const tx = x - mw * .7 + i * mw * .35; f.p([[tx - 6, top + 3], [tx + 6, top + 3], [tx, top + 3 + th]], '#f4efe6', { noOut: true, inkW: 1.5 }); f.p([[tx - 6, top + mh - 3], [tx + 6, top + mh - 3], [tx, top + mh - 3 - th * .9]], '#f4efe6', { noOut: true, inkW: 1.5 }); }
   }
   else if (mouth === 'grit' || mouth === 'snarl') {
     const mw = mouth === 'snarl' ? r * .3 : r * .22, mh = mouth === 'snarl' ? r * .2 : r * .12;
@@ -610,6 +623,26 @@ function face(f, x, y, r, o) {
     f.d(x - mw, my, x + mw, my, INK, 2.5);
     for (let i = -2; i <= 2; i++) f.d(x + i * mw * .38, my - mh / 2, x + i * mw * .38, my + mh / 2, INK, 2);
   }
+  if (o.clench) for (const sd of [-1, 1]) { // masseters knot at the hinge of the jaw
+    const cx = x + sd * r * .66, cy = y + r * .4, k = o.clench;
+    f.dpath(c => { c.moveTo(cx, cy - r * .12 * k); c.quadraticCurveTo(cx + sd * r * .06 * k, cy, cx, cy + r * .12 * k); }, 'rgba(60,20,10,.55)', 3);
+  }
+  if (o.sweat) for (let i = 0; i < 3; i++) { // drops bead at the temple and run down
+    const q = ((NOW * (.7 + i * .17) + i * .37) % 1), sd = i === 1 ? -1 : 1, a = o.sweat * Math.min(1, (1 - q) * 3);
+    if (a < .05) continue;
+    const dx = x + sd * r * (.72 - .04 * i), dy = y - r * (.3 - .15 * i) + q * r * .5;
+    f.e(dx, dy, r * .045, r * .065, `rgba(200,235,255,${a})`, { noOut: true, inkW: 2, inkColor: `rgba(30,60,90,${a})` });
+  }
+}
+
+// eyes hold a point for a while, then jump to the next (fast, small); returns [look, lookY]
+function saccade(t, seed = 0, amp = 1, L = .75) {
+  const h = k => { const v = Math.sin((k * 12.9898 + seed * 78.233) * 43.17) * 43758.5453; return v - Math.floor(v); };
+  const p = k => k * L + (h(k + .5) - .5) * L * .6; // jittered fixation starts (monotonic)
+  let k = Math.floor(t / L); if (p(k) > t) k--; else if (p(k + 1) <= t) k++;
+  const tgt = j => [(h(j) * 2 - 1) * amp, (h(j + .25) * 2 - 1) * amp * .5];
+  const a = tgt(k - 1), b = tgt(k), u = clamp((t - p(k)) / .06);
+  return [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
 }
 
 // ----- props -----
