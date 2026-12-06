@@ -61,7 +61,24 @@ let ARC = 0;
 const react = (u, dur = .45) => (u > 0 && u < dur ? Math.sin(u / dur * Math.PI) : 0);
 function depth(d, fn) { if (!ARC) return fn(); ctx.save(); ctx.translate(ARC * (1 - d), 0); fn(); ctx.restore(); }
 // soft foreground: drawn out of focus (blurred) at depth d
-function fg(d, blur, fn) { depth(d, () => { ctx.save(); ctx.filter = `blur(${blur}px)`; fn(); ctx.restore(); }); }
+// Foreground layers are drawn at half resolution, blurred there and stretched back up. A blur filter on the full-size
+// canvas costs 20-60 ms per shape in the software rasteriser; this costs a few ms per layer. P is a margin so shapes
+// that run off the frame don't fade at its edge.
+let _fgA = null, _fgB = null;
+function fg(d, blur, fn) {
+  depth(d, () => {
+    const q = 2, P = 24, w = W / q + 2 * P, h = H / q + 2 * P;
+    if (!_fgA) { _fgA = document.createElement('canvas'); _fgB = document.createElement('canvas'); _fgA.width = _fgB.width = w; _fgA.height = _fgB.height = h; }
+    const main = ctx, a = _fgA.getContext('2d'), b = _fgB.getContext('2d'), m = main.getTransform();
+    a.setTransform(1, 0, 0, 1, 0, 0); a.globalAlpha = 1; a.globalCompositeOperation = 'source-over'; a.filter = 'none'; a.clearRect(0, 0, w, h);
+    a.setTransform(m.a / q, m.b / q, m.c / q, m.d / q, m.e / q + P, m.f / q + P);
+    ctx = a; try { fn(); } finally { ctx = main; }
+    b.setTransform(1, 0, 0, 1, 0, 0); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over'; b.clearRect(0, 0, w, h);
+    b.filter = `blur(${blur / q}px)`; b.drawImage(_fgA, 0, 0); b.filter = 'none';
+    main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.imageSmoothingEnabled = true; main.imageSmoothingQuality = 'medium';
+    main.drawImage(_fgB, P, P, W / q, H / q, 0, 0, W, H); main.restore();
+  });
+}
 function capGroup(t0, t1, lines) { CAPS.push({ t0, t1, lines }); }
 // time each caption word from the VO: match it, in order, against the timeline's spoken words from the line's start;
 // words the VO doesn't say verbatim are spaced evenly between their matched neighbours
@@ -456,7 +473,7 @@ function buildAll() {
   bot(T.arena + .15, hA - .1, 'YEARS LATER', 58);
   // the camera arcs with the exchange: drifts left over the parries, swings right as Angron drives forward
   SCENES[SCENES.length - 1].arc = (t, lt) => { const m = (kf(t - .12, A_X) + kf(t - .12, G_X)) / 2; return (m - 600) * .55 + Math.sin(lt * .9) * 10; };
-  bot(m1 - .1, m2 - .05, 'THE CHARGE'); bot(m2, m3 - .05, 'THE CHAIN'); bot(m3, T.masters - .05, 'THE AXE');
+  bot(m1 - .1, m2 - .05, 'THE CHARGE'); bot(m2, m3 - .05, 'THE CHAIN'); bot(m3, T.masters - .15, 'THE AXE');
 
   // ================= 6a. THE MASTERS =================
   scene(T.masters, T.surgery, (t, lt) => {
@@ -859,7 +876,7 @@ function buildAll() {
     impactBurst(770, g - 400, t0, p1, 150, '#9fd8ff'); impactBurst(310, g - 400, t0, p2, 150, '#9fd8ff');
     { const q = E.io(clamp(lt / 2.6)); if (q < 1) fg(2.1, 10, () => { const x = -230 + q * 1520; rect(x, -40, 190, H + 80, '#05070c'); rect(x + 30, -40, 26, H + 80, 'rgba(90,110,150,.35)'); }); }
   }, { vig: .55, arc: (t, lt) => 40 - 80 * E.io(clamp(lt / 2.6)) });
-  bot(p1, off2 + .5, 'THE GREETING'); bot(p2, T.sons - .05, 'THE REPLY');
+  bot(p1, off2 + .5, 'THE GREETING'); bot(p2, T.sons - .15, 'THE REPLY');
   cue(p1 + .04, 'growl', .9, { dur: .9 }); cue(p2 + .04, 'growl', 1.0, { dur: 1.0 }); rageWindow(p1 + .35, p2 + .9, .6, 140);
 
   // ================= 13. THE SONS TAKE THE NAILS =================

@@ -4,9 +4,9 @@ A 9:16 Warhammer 40k lore short in the same style as the Sanguinius short: a dis
 map, a legion slider that lands on **XII · Angron / World Eaters**, then his backstory from Nuceria to the
 naming of the World Eaters. It runs 92.9 s at 1080x1920, 30 fps.
 
-Final video: `angron_lore_short_v12.mp4`. Earlier versions are in git history: v1 as `angron_lore_short.mp4`, v2 as
-`angron_lore_short_v2.mp4`. v3 to v11 were never committed as video, but each one rebuilds from its commit (see the
-Changelog).
+Final video: `angron_lore_short_v22.mp4`. Earlier versions are in git history: v1 as `angron_lore_short.mp4`, v2 as
+`angron_lore_short_v2.mp4`, v12 as `angron_lore_short_v12.mp4`. The other versions were never committed as video, but
+each one rebuilds from its commit (see the Changelog).
 
 ## Rebuild
 
@@ -17,12 +17,12 @@ NODE_PATH=/opt/node-tools/node_modules node render.js --cues-only  # export SFX 
 python3 audio.py                                                   # score + SFX + VO mix -> build/mix.wav
 NODE_PATH=/opt/node-tools/node_modules node render.js --workers 4  # frames -> build/video_silent.mp4
 ffmpeg -i build/video_silent.mp4 -i build/mix.wav -c:v libx264 -preset slow -crf 22 -tune film -pix_fmt yuv420p \
-  -c:a aac -b:a 192k -shortest -movflags +faststart angron_lore_short_v12.mp4
+  -c:a aac -b:a 192k -shortest -movflags +faststart angron_lore_short_v22.mp4
 ```
 
-`./make_version.sh v12 55.8 8` runs all of that in one go: audio and video in parallel, then the mux and an 8-second
+`./make_version.sh v22 55.8 8` runs all of that in one go: audio and video in parallel, then the mux and an 8-second
 preview clip from 55.8 s. The output goes to `build/versions/` and is not committed. A full render takes about
-5 minutes with 4 workers. The lighting, glow and bloom passes are most of that.
+7 minutes with 4 workers. The per-figure lighting passes are most of that.
 
 Preview single frames with `node render.js --stills 3,12.5,40` (written to `build/stills/`).
 
@@ -76,7 +76,7 @@ position on the galaxy map is stylised.
   tremor carry into the chain break (he shakes harder until the chains snap), the refusal, the War Hounds
   hall and the sons scene.
 
-v3 to v12 are cumulative. Each builds on the one before. Tags could not be pushed, so the commit for each
+v3 to v22 are cumulative. Each builds on the one before. Tags could not be pushed, so the commit for each
 version is listed instead. Check out the commit and run `./make_version.sh vN` to rebuild that version.
 
 - **v3** (`43e8ddb`): Fight choreography. Keyframed poses with hit-stop (the animation freezes for a few frames
@@ -109,3 +109,35 @@ version is listed instead. Check out the commit and run `./make_version.sh vN` t
   touch more contrast and saturation with warm mids. Audio master: a wider score, bus glue compression, sub
   cleanup and air, and two-pass linear loudness to -14 LUFS / -1 dBTP with no pumping. The final encode is
   CRF 22 (about 57 MB).
+- **v13** (`0821683`): Cleanup and readability. The dove (one of the feelings the Nails shatter) is redrawn so it
+  no longer reads as a fish. Shading masks leave out the Nails, weapons and chains, so they stop carving holes in
+  the shadow on his head. The hall kills are staggered: clean hit and flash first, the roar on the follow-through.
+- **v14** (`c0fee0d`): Elbows and fists. Arms bend at the elbow as one jointed stroke, with fists that have
+  knuckles. Veins and weapons follow the forearm. Used for the rage tremor, the haul on the chains, the cocked
+  backhands, the folded arms of the refusal, the Emperor's offering hand and the sons' fists.
+- **v15** (`e09c030`): Knees, stance and weight. Two-bone legs with knee solving: crouches keep the feet planted,
+  stances widen, feet lift for lunges, landings and leaps. A shorter kilt with a swinging flap so the knees read.
+- **v16** (`f21b9ba`): Fight re-animation. The axe and spear arms work from the elbow: blocks fold, wind-ups
+  cock and hold for a beat, strikes snap straight at contact. Smear trails follow the real hand and weapon head.
+  Punch-in cut-ins on the charge, the axe kill and both backhands.
+- **v17** (`1a0e095`): Facial acting. A continuous face rig: brow from grief to fury with tremor, narrowing lids,
+  a jaw that opens by degrees into a roar, clenched jaw muscles, running sweat, darting eyes, spit on the big
+  roars. Angron meets the Golden Stranger in wary awe and hardens at the refusal; the Emperor warms, turns stern,
+  then sets his will.
+- **v18** (`2ba03e9`): Word-synced captions. Each caption word appears on the voice-over's own timing, and the
+  word being spoken is lit and slightly larger. The layout never shifts.
+- **v19** (`06c4dfa`): Depth. Background layers slide against each other as the camera follows the action, and
+  blurred foreground objects frame the shots: spear, shield and stake in the arena, a pillar passing in the hall,
+  rock and pine on the mountain path, big out-of-focus snowflakes.
+- **v20** (`ff61bd6`): The crowd and the extras act. The stands jump in a wave from each hit and throw fruit,
+  coins and bones after the kill. Marines recoil from the backhands, freed rebels hop and shout, rebels shield
+  their eyes from the Golden Stranger and reach after Angron, the fallen drop into the snow, and the sons buckle
+  at each Nail before rising into a stance.
+- **v21** (`e61e42f`): Sound, second pass. Foley: footfalls, shackle rattles, chains straining before the break.
+  Angron gets a brass motif (D, A, B-flat over timpani) on the arena kill, after "rage", at the break and under
+  the end card. The Emperor gets a choir, which returns as an open fifth over the loss music when he takes
+  Angron. The themes dip less under the voice than the bed does. Stingers mark five story turns.
+- **v22**: Bug sweep and final master. Foreground blur is worked out at half resolution: a blur filter on the
+  full-size canvas cost up to 230 ms a frame, now about 16 ms with the same look, so the render is a third
+  faster. Beat labels finish fading before the cut. The final encode is CRF 22 (about 58 MB), -14 LUFS with
+  the true peak at -0.5 dBFS after AAC (v12 went 1.2 dB over).
