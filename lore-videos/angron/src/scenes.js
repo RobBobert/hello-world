@@ -4,6 +4,8 @@ let SCENES = [], CAPS = [], BOTS = [], CUES = [], IMPACTS = [], MUSIC = [];
 
 function cue(t, type, g = 1, extra = {}) { CUES.push({ t: +t.toFixed(3), type, g, ...extra }); }
 // o: { zoom, x, y (zoom centre), dir: [dx, dy] shove, frame: true (invert + lines) | 'lines', chroma: px }
+const CUTINS = []; // hard punch-in: the camera jumps to z x around (x, y) for d seconds, then cuts back
+function cutIn(t, d, x, y, z) { CUTINS.push({ t, d, x, y, z }); }
 function impact(t, amp, type = 'impact', g = 1, o = {}) { IMPACTS.push({ t, amp, ...o }); if (type) cue(t, type, g); }
 // a hit you can feel: swing, contact, sub, music stab, debris, crowd reaction
 function hitFX(t, p = 1, o = {}) {
@@ -277,6 +279,7 @@ function buildAll() {
   const m1 = wt('c8', 'gave') + .18, hit1 = wt('c8', 'rivers') + .03;
   const m2 = hit1 + .72, hit2 = m2 + .36, m3 = hit2 + .62, hit3 = m3 + .52;
   const AST = [[hA, .05], [hB, .05], [hC, .08], [hit1, .1], [hit2, .08], [hit3, .17]];
+  cutIn(hit1, .2, 700, 1120, 1.5); cutIn(hit3 + .04, .3, 760, 1150, 1.55);
   cue(T.arena + .1, 'crowd', 1, { dur: T.masters - T.arena });
   hitFX(hA, .35, { metal: 1, stab: .45, crowd: .35 }); impact(hA, 8, null, 0, { zoom: .025, x: 560, y: 1140 });
   hitFX(hB, .4, { metal: 1, stab: .5, crowd: .4 }); impact(hB, 8, null, 0, { zoom: .025, x: 550, y: 1130 });
@@ -289,6 +292,7 @@ function buildAll() {
   const G_ROT = [[0, 0], [hA - .32, .08], [hA, -.14, E.inQ], [hA + .25, 0], [hB - .25, .06], [hB, -.14, E.inQ], [hB + .2, 0], [hC - .02, .04], [hC + .12, .24, E.outC], [hC + .4, .04], [m1 - .22, 0], [m1, .16], [m1 + .06, -.2, E.outC], [hit1, -.24], [hit1 + .12, .42, E.outC], [hit1 + .5, .1], [hit2, 0], [hit2 + .1, .3, E.outC], [hit2 + .5, .04]];
   const G_SY = [[0, 1], [m1 - .22, 1], [m1, .92], [m1 + .08, 1.04], [hit1, 1]];
   const G_AR = [[0, 70], [hA - .32, 40], [hA, 92, E.inQ], [hA + .25, 125, E.outC], [hB - .25, 45], [hB, 92, E.inQ], [hB + .2, 115, E.outC], [hC - .1, 60], [m1 - .22, 50], [m1, 38], [hit1 - .1, 92], [hit1 + .2, 135, E.outC], [m2, 80], [m3, 80], [m3 + .25, 150, E.outC]];
+  const G_BR = [[0, 30], [hA - .32, 85, E.outC], [hA, 4, E.inQ], [hA + .25, 30], [hB - .25, 88, E.outC], [hB, 4, E.inQ], [hB + .2, 30], [hC - .1, 30], [m1, 40], [hit1 - .1, 10], [hit1 + .2, 50, E.outC], [m2, 30], [m3, 30], [m3 + .25, 60, E.outC]];
   const G_SP = [[0, 100], [hA - .32, 110], [hA, 90, E.inQ], [hA + .25, 150, E.outC], [hB - .25, 110], [hB, 90, E.inQ], [hB + .2, 145, E.outC], [hC - .1, 100], [m1, 100], [hit1 - .1, 90], [hit1 + .2, 160, E.outC], [m2, 100], [m3, 100], [m3 + .25, 78, E.outC]];
   const G_AL = [[0, -25], [hC - .2, -25], [hC - .05, 70, E.outC], [hC + .4, 40], [m1, -20], [hit1, -30], [hit1 + .2, -70, E.outC], [m2, 35], [hit2, 35]];
   const G_LEG = [[0, { c: .15, st: 1.2, fR: [0, 0], fL: [0, 0] }], [hA - .32, { c: .25, fR: [-4, 0], fL: [-14, 0] }], [hA, { c: .45, fR: [34, 0], fL: [-20, 0] }, E.inQ], [hA + .25, { c: .25, fR: [12, 0], fL: [-8, 0] }],
@@ -299,7 +303,11 @@ function buildAll() {
   // Angron channels (positive rot = leaning into the blow)
   const A_X = [[0, 230], [hA - .4, 300], [hA, 318], [hB, 330], [hC - .15, 330], [hC, 425, E.inQ], [hC + .3, 395, E.outC], [m1, 380], [hit1 - .13, 370], [hit1, 420, E.inQ], [hit1 + .3, 405], [m2 - .1, 340], [m2, 330], [hit2, 350], [m3, 340], [m3 + .22, 330], [hit3, 530, E.io]];
   const A_ROT = [[0, .06], [hA - .1, .06], [hA, -.05], [hA + .2, .04], [hB, -.05], [hB + .2, .04], [hC - .2, -.08], [hC, .2, E.inQ], [hC + .3, .06], [hit1 - .13, -.08], [hit1, .22, E.inQ], [hit1 + .3, .06], [m2 + .2, -.14], [hit2, .12, E.inQ], [hit2 + .3, .04], [m3 + .22, .12], [hit3 - .1, .1], [hit3, .3, E.inQ], [hit3 + .35, .05]];
-  const A_AR = [[0, 25], [hA - .12, 25], [hA, 125, E.outQ], [hA + .2, 60], [hB - .12, 60], [hB, 130, E.outQ], [hB + .2, 70], [hC - .22, 155, E.outC], [hC, 70, E.inQ], [hC + .3, 40], [m1, 30], [hit1 - .13, -45, E.outC], [hit1, 100, E.inQ], [hit1 + .3, 50], [m2, 30], [hit2 + .3, 30], [m3, 40], [m3 + .22, 178, E.outC], [hit3 - .09, 178], [hit3, 95, E.inQ], [hit3 + .15, 60, E.outC], [hit3 + .45, 60], [hit3 + .6, 142, E.back]];
+  const A_AR = [[0, 25], [hA - .12, 25], [hA, 125, E.outQ], [hA + .2, 60], [hB - .12, 60], [hB, 130, E.outQ], [hB + .2, 70], [hC - .3, 150, E.outC], [hC - .14, 158], [hC, 70, E.inQ], [hC + .3, 40], [m1, 30], [hit1 - .24, 105, E.outC], [hit1 - .1, 112], [hit1, 100, E.inQ], [hit1 + .3, 50], [m2, 30], [hit2 + .3, 30], [m3, 40], [m3 + .22, 178, E.outC], [hit3 - .09, 178], [hit3, 95, E.inQ], [hit3 + .15, 60, E.outC], [hit3 + .45, 60], [hit3 + .6, 142, E.back]];
+  // elbow: blocks fold the forearm across, wind-ups cock the axe behind (negative = forearm turns back past the upper arm), strikes snap straight at contact
+  const A_BR = [[0, 15], [hA - .12, 15], [hA, 48, E.outQ], [hA + .2, 22], [hB - .12, 22], [hB, 50, E.outQ], [hB + .2, 22], [hC - .3, -20, E.outC], [hC - .14, -28], [hC, 4, E.inQ], [hC + .3, 18],
+    [m1, 18], [hit1 - .24, -72, E.outC], [hit1 - .1, -80], [hit1, 2, E.inQ], [hit1 + .3, 20], [m2, 18], [m3, 18], [m3 + .22, -25, E.outC], [hit3 - .09, -34], [hit3, 0, E.inQ], [hit3 + .15, 10], [hit3 + .45, 14], [hit3 + .6, -40, E.back]];
+  const A_BL = [[0, 12], [m2, 12], [m2 + .2, -60, E.outC], [hit2, 0, E.inQ], [hit2 + .3, 20], [m3, 12], [hit3 + .45, 20], [hit3 + .6, 30, E.back]];
   const A_AL = [[0, -20], [m2, -20], [m2 + .2, -110, E.outC], [hit2, 95, E.inQ], [hit2 + .3, 30], [m3, -20], [m3 + .22, -40], [m3 + .4, -70], [hit3, -35], [hit3 + .45, -30], [hit3 + .6, -142, E.back]];
   const A_SY = [[0, 1], [m3, 1], [m3 + .2, .9, E.outC], [m3 + .3, 1.08, E.outC], [hit3 - .1, 1], [hit3, .91, E.inQ], [hit3 + .3, 1, E.back]];
   // footwork: c = crouch, st = stance width, fR/fL = [forward, lift] foot offsets (figure units; +x is toward the gladiator)
@@ -314,15 +322,17 @@ function buildAll() {
   const ARG = 1480, AS = 1.9;
   const angronPose = (ta) => {
     const lk = inv(m3 + .24, hit3, ta), x = kf(ta, A_X), y = ARG - Math.sin(lk * Math.PI) * 280 * (lk < 1 ? 1 : 0);
-    const sy = kf(ta, A_SY), rot = kf(ta, A_ROT), aR = kf(ta, A_AR), aL = kf(ta, A_AL);
+    const sy = kf(ta, A_SY), rot = kf(ta, A_ROT), aR = kf(ta, A_AR), aL = kf(ta, A_AL), bR = kf(ta, A_BR), bL = kf(ta, A_BL);
     const roar = ta > hit3 + .45;
     const mood = ta > hC - .25 ? 'rage' : 'angry';
     const L = kfo(ta, A_LEG), vx = (x - kf(ta - .06, A_X)) / .06, air = lk > 0 && lk < 1;
-    const fig = angronFig({ age: 'adult', mood, mouth: roar ? 'roar' : undefined, shackles: true, aR, aL, step: ta < hA - .4 ? Math.sin(ta * 6) * .5 : 0,
+    const fig = angronFig({ age: 'adult', mood, mouth: roar ? 'roar' : undefined, shackles: true, aR, aL, bendR: bR, bendL: bL, fistL: ta > hit3 + .5, step: ta < hA - .4 ? Math.sin(ta * 6) * .5 : 0,
       crouch: L.c, stance: L.st, footR: L.fR, footL: L.fL, kneeR: 1, flap: clamp(-vx * .05, -40, 40) - (air ? 28 : 0) + Math.sin(ta * 9) * 4,
       itemR: { fn: (f, hx, hy, a, gg) => propAxe(f, hx, hy, a, gg, { tilt: 0, len: 110 }) } });
     return { fig, x, y, sy, sx: 1 / Math.sqrt(sy), rot, aR, aL, lk };
   };
+  // where the axe head is: hand plus the haft along the forearm (follows the elbow, unlike the old shoulder-radius guess)
+  const axeAt = (P) => { const h = handWorld(P.fig, P.x, P.y, AS, 1, { rot: P.rot, sy: P.sy }); return { hx: h.x, hy: h.y, x: h.x + Math.cos(h.th) * 62 * AS, y: h.y + Math.sin(h.th) * 62 * AS }; };
   scene(T.arena, T.masters, (t0, lt) => {
     const ta = hitStop(t0, AST), t = ta;
     const excite = .3 + .7 * inv(hit3, hit3 + .3, t) + .3 * inv(ct('c7'), ct('c7') + .4, t);
@@ -342,7 +352,7 @@ function buildAll() {
     const gar = kf(t, G_AR), gsp = kf(t, G_SP), gal = shieldOff ? -40 : kf(t, G_AL);
     const GL = kfo(t, G_LEG), run = t > m1 + .06 && t < hit1 - .04 ? Math.sin((t - m1) * 42) : 0;
     const legs = kb > 0 ? { crouch: 0, footR: [24 + 10 * Math.sin(t * 17), 30], footL: [-18, 10 + 8 * Math.sin(t * 13)] } : { crouch: GL.c, stance: GL.st, footR: GL.fR, footL: GL.fL, step: run };
-    const glad = gladiatorFig({ helmOff: helmFly > 0, mood: gmood, aL: gal, aR: gar, lookY: t > m3 && t < hit3 ? -1 : 0, kneeR: 1, ...legs,
+    const glad = gladiatorFig({ helmOff: helmFly > 0, mood: gmood, aL: gal, aR: gar, bendR: kf(t, G_BR), lookY: t > m3 && t < hit3 ? -1 : 0, kneeR: 1, ...legs,
       itemL: shieldOff ? null : { fn: (f, hx, hy) => { f.c(hx - 14, hy - 14, 50, '#b8873a'); f.c(hx - 14, hy - 14, 30, null, { noOut: true, inkColor: '#7a5622', inkW: 5 }); f.c(hx - 14, hy - 14, 10, '#e0c070'); } },
       itemR: spearSnapped ? null : { fn: (f, hx, hy, a, gg) => propSpear(f, hx, hy, a, gg, { abs: gsp, len: 220, up: t > m3 ? .5 : .6 }) } });
     // skids: knocked back across the sand
@@ -367,16 +377,13 @@ function buildAll() {
     const P = angronPose(t);
     if (P.lk > 0 && P.lk < 1) for (const back of [.1, .05]) { const Q = angronPose(t - back); ctx.save(); ctx.translate(Q.x, Q.y); ctx.scale(Q.sx, Q.sy); drawSil(Q.fig, 0, 0, S, `rgba(255,60,40,${back === .1 ? .18 : .3})`, { rot: Q.rot }); ctx.restore(); }
     // swing trail behind the axe on every fast swing
-    const prevAR = kf(t - .09, A_AR), arm = armWorld(P.fig, P.x, P.y, S, 1, P.aR, { rot: P.rot, sy: P.sy }), armP = armWorld(P.fig, P.x, P.y, S, 1, prevAR, { rot: kf(t - .09, A_ROT), sy: P.sy });
-    if (Math.abs(P.aR - prevAR) > 25) swingTrail(arm.x, arm.y, 60 * S, (66 + 85) * S, armP.th, arm.th, P.mood === 'rage' ? '255,190,170' : '255,236,220', .6);
-    const prevAL = kf(t - .08, A_AL);
-    if (Math.abs(P.aL - prevAL) > 40) { const al = armWorld(P.fig, P.x, P.y, S, -1, P.aL, { rot: P.rot }), alP = armWorld(P.fig, P.x, P.y, S, -1, prevAL, { rot: P.rot }); swingTrail(al.x, al.y, 30 * S, 82 * S, alP.th, al.th, '255,236,220', .5); }
+    { const samp = [0, .025, .05, .075, .1].map(b => b ? axeAt(angronPose(t - b)) : axeAt(P)), sp = Math.hypot(samp[0].x - samp[2].x, samp[0].y - samp[2].y);
+      if (sp > 90) smearRibbon(samp.map(q => [q.hx, q.hy, q.x, q.y]), P.mood === 'rage' ? '255,190,170' : '255,236,220', Math.min(.75, sp / 400)); }
     groundShadow(P.x, g, 145 * (1 - Math.sin(P.lk * Math.PI) * .4));
     drawFigSS(P.fig, P.x, P.y, S, P.sx, P.sy, { rot: P.rot });
     // chain whip from the left wrist: flies up and over, wraps the shield and rips it away
-    const handAt = (wa, len) => [wa.x + Math.cos(wa.th) * len, wa.y + Math.sin(wa.th) * len];
-    const lw = armWorld(P.fig, P.x, P.y, S, -1, P.aL, { rot: P.rot, sy: P.sy }), [lhx, lhy] = handAt(lw, 66 * S);
-    const gw = armWorld(glad, gx, gy, S, -1, gal, { flip: true, rot: grot, sy: gsy }), [shx, shy] = handAt(gw, 60 * S);
+    const lw = handWorld(P.fig, P.x, P.y, S, -1, { rot: P.rot, sy: P.sy }), lhx = lw.x, lhy = lw.y;
+    const gw = handWorld(glad, gx, gy, S, -1, { flip: true, rot: grot, sy: gsy }), shx = gw.x, shy = gw.y;
     if (t > m2 + .2 && t < hit2 + .3) {
       const q = E.inQ(inv(m2 + .2, hit2, t)), back = inv(hit2, hit2 + .3, t);
       const p0 = [lhx - 160, lhy - 260], pc = [(lhx + shx) / 2, Math.min(lhy, shy) - 380], p1 = [shx, shy];
@@ -386,7 +393,7 @@ function buildAll() {
       ctx.save(); for (let i = 0; i <= 18; i++) { const k = i / 18, x = (1 - k) * (1 - k) * lhx + 2 * (1 - k) * k * cpx + k * k * tip[0], y = (1 - k) * (1 - k) * lhy + 2 * (1 - k) * k * cpy + k * k * tip[1]; ctx.beginPath(); ctx.ellipse(x, y, i % 2 ? 10 : 7, i % 2 ? 7 : 10, k * 3, 0, 7); ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.stroke(); ctx.strokeStyle = '#b4bdc6'; ctx.lineWidth = 5; ctx.stroke(); } ctx.restore();
     }
     // contact flashes run on real time so they bloom during the freeze
-    const axeHead = (tt) => { const w = armWorld(P.fig, kf(tt, A_X), P.y, S, 1, kf(tt, A_AR), { rot: kf(tt, A_ROT), sy: P.sy }); return handAt(w, 126 * S); };
+    const axeHead = (tt) => { const q = axeAt(angronPose(tt)); return [q.x, q.y]; };
     const HITS = [[hA, axeHead(hA), 90], [hB, axeHead(hB), 90], [hC, axeHead(hC), 120], [hit1, axeHead(hit1), 135], [hit2, [shx, shy], 120], [hit3, axeHead(hit3), 200]];
     HITS.forEach(([h, [x, y], r], i) => {
       impactBurst(x, y, t0, h, r, i === 5 ? '#ff5a3a' : i % 2 ? '#9fd8ff' : '#ffb36b');
@@ -725,6 +732,7 @@ function buildAll() {
   const off1 = ct('c27') + .1, p1 = off1 + .95, off2 = p1 + .55, p2 = off2 + .55;
   cue(T.hall + .05, 'shiphum', 1, { dur: T.name - T.hall }); hitFX(p1, 1.1, { metal: 1, stab: 1 }); cue(p1 + .7, 'bodyfall', .8); impact(p1, 26, null, 0, { zoom: .08, dir: [1, 0], x: 770, y: 1100, frame: true }); hitFX(p2, 1.1, { metal: 1, stab: 1 }); cue(p2 + .7, 'bodyfall', .8); impact(p2, 26, null, 0, { zoom: .08, dir: [-1, 0], x: 310, y: 1100, chroma: 5 });
   cue(off1 + .3, 'step', .6); cue(off2 + .2, 'step', .6);
+  cutIn(p1, .17, 700, 1100, 1.35); cutIn(p2, .17, 380, 1100, 1.35);
   scene(T.hall, T.sons, (t0, lt) => {
     const t = hitStop(t0, [[p1, .1], [p2, .1]]);
     hallBG(t);
@@ -1130,6 +1138,7 @@ function renderFrame(t) {
   }
   const [zx, zy, zk] = zoomAt(t);
   if (zk) { ctx.translate(zx, zy); ctx.scale(1 + zk, 1 + zk); ctx.translate(-zx, -zy); }
+  for (const c of CUTINS) if (t >= c.t && t < c.t + c.d) { const z = c.z * (1 + .04 * (t - c.t) / c.d); ctx.translate(c.x, c.y); ctx.scale(z, z); ctx.translate(-c.x, -c.y); }
   LIGHT = null;
   s.draw(t, lt);
   if (LIGHT) lightPool(LIGHT);

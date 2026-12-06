@@ -412,6 +412,20 @@ function handWorld(fig, x, y, s, side, o = {}) {
   const lx = hx * s * fl, ly = hy * s * sy;
   return { x: x + lx * Math.cos(r) - ly * Math.sin(r), y: y + lx * Math.sin(r) + ly * Math.cos(r), th: Math.atan2(Math.cos(fa), Math.sin(fa) * fl) + r };
 }
+// smear: quads between consecutive samples of a weapon (inner = hand, outer = tip), newest first; fades toward the oldest
+function smearRibbon(samp, rgb = '255,236,220', a = .6) {
+  ctx.save(); ctx.globalCompositeOperation = 'screen';
+  for (let i = 0; i < samp.length - 1; i++) {
+    const [h0x, h0y, t0x, t0y] = samp[i], [h1x, h1y, t1x, t1y] = samp[i + 1], k = 1 - i / (samp.length - 1);
+    ctx.beginPath(); ctx.moveTo(h0x, h0y); ctx.lineTo(t0x, t0y); ctx.lineTo(t1x, t1y); ctx.lineTo(h1x, h1y); ctx.closePath();
+    const g = ctx.createLinearGradient(h0x, h0y, t0x, t0y); g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(.6, `rgba(${rgb},${a * k * .5})`); g.addColorStop(1, `rgba(${rgb},${a * k})`);
+    ctx.fillStyle = g; ctx.fill();
+  }
+  // bright leading edge along the tip path
+  ctx.beginPath(); ctx.moveTo(samp[0][2], samp[0][3]); for (let i = 1; i < samp.length; i++) ctx.lineTo(samp[i][2], samp[i][3]);
+  ctx.strokeStyle = `rgba(255,255,255,${a * .8})`; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.stroke();
+  ctx.restore();
+}
 // translucent fan swept by a weapon between two screen angles (brightest at the leading edge)
 function swingTrail(cx, cy, r0, r1, th0, th1, rgb = '255,236,220', a = .55) {
   if (Math.abs(th1 - th0) < .05 || a <= 0) return;
