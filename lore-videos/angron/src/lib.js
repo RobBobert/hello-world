@@ -1033,6 +1033,26 @@ function gladiatorFig(o = {}) {
     },
   });
 }
+// Oenomaus: the old gladiator who raised Angron. Bare head, grey beard, worn leathers.
+function oenomausFig(o = {}) {
+  return gladiatorFig({
+    helmOff: true, skin: '#a8754e', headR: 54, bodyColor: '#a8754e', armColor: '#a8754e', mood: 'calm', ...o,
+    skinDetail: (f, g) => {
+      const r = g.hr, y = g.headY;
+      // beard: a grey crescent under the face, the mouth draws over it
+      f.path(c => { c.moveTo(-r * .86, y + r * .05); c.quadraticCurveTo(-r * .8, y + r * 1.15, 0, y + r * 1.22); c.quadraticCurveTo(r * .8, y + r * 1.15, r * .86, y + r * .05);
+        c.quadraticCurveTo(r * .5, y + r * .62, 0, y + r * .6); c.quadraticCurveTo(-r * .5, y + r * .62, -r * .86, y + r * .05); }, '#b9b4ac', { noInk: true });
+      f.d(-r * .55, y + r * .9, -r * .4, y + r * 1.02, '#8e8982', 3); f.d(r * .55, y + r * .9, r * .4, y + r * 1.02, '#8e8982', 3);
+      // scar over the left brow and wrinkles
+      f.d(-r * .55, y - r * .5, -r * .22, y - r * .1, '#7e4a32', 4);
+      f.d(-r * .3, y - r * .62, r * .3, y - r * .62, '#8a5638', 3);
+    },
+    hairFront: (f, g) => {
+      const r = g.hr, y = g.headY;
+      for (const s of [-1, 1]) f.path(c => { c.moveTo(s * r * .98, y - r * .1); c.quadraticCurveTo(s * r * 1.05, y - r * .7, s * r * .55, y - r * .86); c.lineTo(s * r * .62, y - r * .55); c.quadraticCurveTo(s * r * .8, y - r * .4, s * r * .84, y + r * .05); c.closePath(); }, '#c9c4bb', { noInk: true });
+    },
+  });
+}
 function surgeonFig(o = {}) {
   return humanoid({
     skin: '#e6cdb6', headR: 54, bodyW: 82, bodyH: 92, legL: 44, bodyColor: '#6f7a72', legColor: '#3d4440', footColor: '#2c302d',

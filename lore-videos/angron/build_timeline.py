@@ -19,9 +19,14 @@ CLIPS = [
     ("c6",  15.26, 17.72, 0.45),  # They sold him to the fighting pits of Desh'ea.
     ("c7",  17.95, 19.62, 0.50),  # The crowd wanted blood.
     ("c8",  19.95, 21.38, 0.30),  # He gave them rivers.
-    ("c9",  21.60, 23.22, 4.45),  # His masters wanted more.
-    ("c10", 23.40, 26.15, 0.25),  # So they drove the Butcher's Nails into his skull.
-    ("c11", 26.40, 28.42, 0.80),  # The Nails punished every feeling...
+    # c9-o4 come from take D (appended to the take at 73.16 s): the Oenomaus beat
+    ("c9",  73.14, 75.24, 4.45),  # His masters wanted more.
+    ("o1",  75.30, 77.66, 0.35),  # They ordered him to kill Oenomaus,
+    ("o2",  77.72, 80.20, 0.25),  # the gladiator who raised him like a son.
+    ("o3",  80.45, 81.65, 0.45),  # He refused.
+    ("c10", 81.80, 84.50, 1.30),  # So they drove the Butcher's Nails into his skull...
+    ("o4",  84.60, 86.84, 0.30),  # ...and set him on Oenomaus anyway.
+    ("c11", 26.40, 28.42, 1.60),  # The Nails punished every feeling...
     ("c12", 28.58, 29.80, 0.30),  # except rage.
     ("c13", 29.97, 32.22, 0.70),  # So he turned that rage on his masters.
     ("c14", 32.40, 33.70, 0.30),  # He broke his chains,

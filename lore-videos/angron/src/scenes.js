@@ -114,7 +114,9 @@ function buildAll() {
   T.sold = ct('c6') - 0.25;
   T.arena = ct('c7') - 0.3;
   T.masters = ct('c9') - 0.24;
-  T.surgery = ct('c10') - 0.2;
+  T.oeno = ct('o1') - 0.2;
+  T.surgery = ct('c10') - 0.3;
+  T.frenzy = ct('o4') - 0.12;
   T.pain = ct('c11') - 0.3;
   T.revolt = ct('c13') - 0.35;
   T.mount = ct('c16') - 0.35;
@@ -133,7 +135,7 @@ function buildAll() {
 
   MUSIC = [
     [0, T.slider, 'alarm'], [T.slider, T.planet, 'slider'], [T.planet, T.pod, 'planet'], [T.pod, T.arena, 'story'],
-    [T.arena, T.masters, 'arena'], [T.masters, T.pain, 'nails'], [T.pain, T.revolt, 'pain'], [T.revolt, T.mount, 'revolt'],
+    [T.arena, T.masters, 'arena'], [T.masters, T.frenzy, 'nails'], [T.frenzy, T.pain, 'pain'], [T.pain, T.revolt, 'pain'], [T.revolt, T.mount, 'revolt'],
     [T.mount, T.army, 'snow'], [T.army, T.emperor, 'army'], [T.emperor, T.tele, 'emperor'], [T.tele, T.hall, 'loss'],
     [T.hall, T.name, 'ship'], [T.name, T.end, 'legion'], [T.end, T.fin, 'end'],
   ].map(([t0, t1, m]) => ({ t0: +t0.toFixed(3), t1: +t1.toFixed(3), m }));
@@ -505,7 +507,7 @@ function buildAll() {
   bot(m1 - .1, m2 - .05, 'THE CHARGE'); bot(m2, m3 - .05, 'THE CHAIN'); bot(m3, T.masters - .15, 'THE AXE');
 
   // ================= 6a. THE MASTERS =================
-  scene(T.masters, T.surgery, (t, lt) => {
+  scene(T.masters, T.oeno, (t, lt) => {
     arenaBG(t, { excite: .6, far: true });
     setLight({ x: 820, y: 380, col: '255,228,180', shade: '90,40,50', k: .42, rim: .45 });
     godRays(820, 380, t, .45, '255,225,170', 7, .4, 2200, Math.PI / 2 + .5);
@@ -525,12 +527,70 @@ function buildAll() {
     rect(0, 1290, W, 40, '#d8ae3d'); ctx.strokeRect(0, 1290, W, 40);
   }, { vig: .55 });
 
+  // ================= 6a2. OENOMAUS: THE ORDER, THE MEMORY, THE REFUSAL =================
+  const memIn = ct('o2') - .12, memOut = ce('o2') + .2, refT = wt('o3', 'refused') + .05, dropK = tt => inv(refT, refT + .38, tt);
+  cue(wt('o1', 'kill') - .05, 'crowdswell', .9, { dur: 2.2 }); cue(wt('o1', 'kill'), 'sting', .7);
+  cue(memIn - .05, 'whoosh', .6); cue(memIn, 'shine', .5); cue(memOut - .05, 'whoosh', .6);
+  cue(refT + .36, 'clang', 1.1); cue(refT + .4, 'thud', .7); cue(refT + .5, 'crowd', .7, { dur: 1.6 }); cue(refT - .1, 'gap', 1, { dur: .1 });
+  impact(refT + .37, 8, null, 0, { zoom: .02, x: 470, y: 1460 });
+  const looseAxe = (x, y, rot) => { save(); ctx.translate(x, y); ctx.rotate(rot);
+    rect(-7, -110, 14, 200, '#5a3a22'); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(-7, -110, 14, 200);
+    ctx.beginPath(); ctx.moveTo(6, -100); ctx.quadraticCurveTo(80, -110, 92, -40); ctx.quadraticCurveTo(60, -50, 6, -46); ctx.closePath(); ctx.fillStyle = '#b9c1c8'; ctx.fill(); ctx.stroke(); restore(); };
+  scene(T.oeno, T.surgery, (t, lt) => {
+    if (t >= memIn && t < memOut) { // ---- the memory: a warm, faded cell; the old man's hand on a child's head
+      const mk = inv(memIn, memOut, t);
+      rect(0, 0, W, H, vgrad(0, H, [[0, '#4a3220'], [1, '#22150c']]));
+      alpha(.55, () => poly([[620, 0], [780, 0], [1000, 1500], [380, 1500]], 'rgba(255,220,150,.22)'));
+      rect(640, 220, 120, 150, '#f3d79a'); ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.strokeRect(640, 220, 120, 150); for (let i = 1; i < 4; i++) line(640 + i * 30, 220, 640 + i * 30, 370, INK, 6);
+      setLight({ x: 700, y: 260, col: '255,220,160', shade: '60,30,10', k: .45, rim: .5 });
+      motes([[620, 0], [780, 0], [1000, 1500], [380, 1500]], t, 22, 4, .6, '255,230,180');
+      const g = 1500, z = lerp(1, 1.06, mk);
+      save(); ctx.translate(W / 2, 1100); ctx.scale(z, z); ctx.translate(-W / 2, -1100);
+      rect(0, g - 10, W, H - g + 10, '#3a2614');
+      for (let i = 0; i < 40; i++) { const r0 = rng(700 + i); line(r0() * W, g + r0() * 300, r0() * W, g + r0() * 300, '#a8823e', 4); }
+      drawFig(angronFig({ age: 'child', mood: 'smile', look: .7, lookY: -.7, aL: -15, aR: 25 }), 400, g, 2.1);
+      drawFig(oenomausFig({ mood: 'smile', look: -.6, lookY: .5, aR: 150 + 4 * Math.sin(t * 2), bendR: 40, aL: -12 }), 640, g, 2.0, { flip: true });
+      restore();
+      // faded photograph: sepia wash, grain, burnt vignette, flash at each edge
+      rect(0, 0, W, H, 'rgba(150,100,40,.22)');
+      for (let i = 0; i < 120; i++) { const r0 = rng(Math.floor(t * 24) * 131 + i); circle(r0() * W, r0() * H, 1.5 + r0() * 2, `rgba(255,240,210,${.08 + r0() * .1})`); }
+      rect(0, 0, W, H, rgrad(W / 2, H / 2, 380, 1150, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(30,12,0,.75)']]));
+      flash(1 - inv(memIn, memIn + .18, t), '#fff3d6'); flash(inv(memOut - .15, memOut, t) * .8, '#fff3d6');
+      return;
+    }
+    const after = t >= memOut, dk = dropK(t);
+    arenaBG(t, { excite: after ? .25 : .55 + .35 * inv(wt('o1', 'kill'), wt('o1', 'kill') + .4, t) });
+    setLight({ x: 820, y: 380, col: '255,228,180', shade: '90,40,50', k: .42, rim: .45, cast: { a: .3, flat: -.26, gy: ARG } });
+    godRays(820, 380, t, .45, '255,225,170', 7, .4, 2200, Math.PI / 2 + .5);
+    fogBand(1250, 220, t, '240,190,140', .16, 26, 5);
+    const z = after ? lerp(1.06, 1.14, E.io(inv(memOut, T.surgery, t))) : lerp(1, 1.06, inv(T.oeno, memIn, t));
+    save(); ctx.translate(W / 2, 1150); ctx.scale(z, z); ctx.translate(-W / 2, -1150);
+    const g = ARG;
+    // Oenomaus: unarmed, waiting; on the refusal a small nod
+    const nod = after ? .06 * react(t - refT - .5, .7) : 0;
+    drawFig(oenomausFig({ mood: after && t > refT + .4 ? 'smile' : 'sad', look: -.5, aL: -14, aR: 14, bendL: 10, bendR: 10 }), 760, g, 1.85, { flip: true, rot: nod });
+    // Angron: axe in hand while ordered; he opens his hand and lets it fall, then looks up at the box
+    const up = E.io(inv(refT + .45, refT + .9, t)), ordered = inv(wt('o1', 'kill'), wt('o1', 'kill') + .3, t);
+    const aR = after ? lerp(18, 4, E.outC(dk)) : 18, flapR = after ? 0 : 0;
+    const fig = angronFig({ age: 'adult', mood: after ? 'angry' : 'worried', shackles: true, aR, aL: -16, bendR: after ? lerp(28, 6, dk) : 28, bendL: 12,
+      look: after ? lerp(.5, -.3, up) : lerp(.5, -.2, ordered * (1 - inv(wt('o1', 'kill') + .6, wt('o1', 'kill') + 1, t))), lookY: after ? -.9 * up : -.6 * ordered * (1 - inv(wt('o1', 'kill') + .6, wt('o1', 'kill') + 1, t)),
+      fistL: after && t > refT + .5, clench: after ? .5 * up : 0, flap: flapR,
+      itemR: dk > 0 ? null : { fn: (f, hx, hy, a, gg) => propAxe(f, hx, hy, a, gg, { tilt: 0, len: 110 }) } });
+    drawFig(fig, 330, g, 1.9);
+    if (dk > 0) { const hx = 330 + 70, hy = g - 230; const x = lerp(hx + 20, 470, dk), y = lerp(hy, g - 14, E.inQ(dk)) - (dk >= 1 ? 0 : 0);
+      looseAxe(x, y, lerp(0, 1.42, E.inQ(dk)) + (dk >= 1 ? .02 * react(t - refT - .38, .25) : 0));
+      if (dk >= 1) dustRing(470, g, t, refT + .38, 170); }
+    restore();
+    alpha(inv(wt('o1', 'oenomaus') - .1, wt('o1', 'oenomaus') + .25, t) * (1 - inv(memIn - .3, memIn, t)), () => {
+      serifText('OENOMAUS', 760, 880, 50, CAP_GOLD, 1, 700, 4); serifText('THE MAN WHO RAISED HIM', 760, 936, 28, '#e6dfd2', .9, 700, 3); });
+  }, { vig: .55 });
+
   // ================= 6b. THE NAILS =================
   const nailT = ['butcher', 'nails', 'into', 'his', 'skull'].map(w => wt('c10', w));
   nailT.push(ce('c10') + .05);
   nailT.forEach((nt, i) => impact(nt, 10, 'clink', .9, { zoom: .03, x: 400, y: 950 }));
   cue(T.surgery + .1, 'drill', .6, { dur: ce('c10') - T.surgery });
-  scene(T.surgery, T.pain, (t, lt) => {
+  scene(T.surgery, T.frenzy, (t, lt) => {
     rect(0, 0, W, H, vgrad(0, H, [[0, '#18221f'], [1, '#0a0f0e']]));
     texFill('metal', 0, 0, W, H, .45);
     for (let i = 0; i < 9; i++) line(i * 135, 0, i * 135, H, 'rgba(120,160,150,.07)', 3);
@@ -565,6 +625,41 @@ function buildAll() {
     for (let i = 0; i < nailT.length; i++) { const k = inv(nailT[i], nailT[i] + .45, t), a = [-58, 58, -34, 34, -12, 12][i] * D2R; sparks(AX + Math.sin(a) * hr0 * 1.3 * S, g + (hc - Math.cos(a) * hr0 * 1.3) * S, k, 40 + i, 12, '#ffcf6a', 150); }
     const lastNail = nailT.reduce((m, nt) => (t >= nt ? nt : m), -9);
     flash(.35 * (1 - inv(lastNail, lastNail + .2, t)), '#ff2a1a');
+  }, { vig: .6 });
+
+  // ================= 6c. THE FRENZY: SET ON OENOMAUS ANYWAY =================
+  const fzK = wt('o4', 'oenomaus') + .05;
+  cue(T.frenzy, 'ragedrone', 1, { dur: T.pain - T.frenzy + .2 }); cue(T.frenzy + .05, 'growl', 1.1, { dur: 1.2 }); rageWindow(T.frenzy, T.pain, .9, 160);
+  cue(fzK - .14, 'swish', 1.1); cue(fzK, 'gore', 1.1); cue(fzK + .05, 'spurt', .8); cue(fzK + .6, 'bodyfall', 1); cue(fzK + .9, 'growl', .9, { dur: 1.1 });
+  impact(fzK, 26, 'braam', 1.1, { zoom: .09, x: 640, y: 1100, frame: 'lines', chroma: 12 });
+  scene(T.frenzy, T.pain, (t, lt) => {
+    const lunge = E.inQ(inv(T.frenzy + .2, fzK, t)), fall = E.inQ(inv(fzK + .05, fzK + .6, t)), hitK = inv(fzK, fzK + .5, t);
+    rect(0, 0, W, H, rgrad(560, 1000, 60, 1300, [[0, '#a3150f'], [1, '#1a0203']]));
+    for (let i = 0; i < 2; i++) { const q = inv(fzK + i * .15, fzK + .8 + i * .15, t); if (q > 0 && q < 1) ring(640, 1080, q * 1100, '#ff6a4a', 24 * (1 - q), 1 - q); }
+    embers(t, 8, 50, 1);
+    const g = 1560, sh = (noise1(t * 40, 3) - .5) * 14, zf = lerp(1, 1.12, E.io(inv(fzK + .3, T.pain, t)));
+    save(); ctx.translate(540, 1300); ctx.scale(zf, zf); ctx.translate(-540, -1300);
+    rect(0, g, W, H - g, '#140102');
+    // Oenomaus: arms open, he does not fight back
+    const of = oenomausFig({ aL: -40, aR: 40, bendL: 8, bendR: 8 });
+    drawSil(of, 640 + 30 * fall, g + 20 * fall, 1.9, '#0b0000', { flip: true, rot: 1.25 * fall });
+    if (fall >= 1) bloodPool(820, g + 4, t, fzK + .6, 160);
+    // Angron: a black shape with burning eyes, lunging in with the axe high, then cutting down
+    const raise2 = E.back(inv(fzK + .75, fzK + 1.05, t));
+    const aR = t < fzK - .12 ? lerp(40, 165, E.outC(inv(T.frenzy, T.frenzy + .4, t))) : lerp(lerp(165, -30, E.outC(inv(fzK - .12, fzK + .06, t))), 170, raise2);
+    const fig = angronFig({ age: 'adult', mood: 'rage', nails: 6, aR, aL: lerp(-40, -150, raise2), bendR: 10, bendL: lerp(40, 10, raise2), crouch: lerp(.3 + .3 * lunge, .1, raise2), stance: 1.5,
+      itemR: { fn: (f, hx, hy, a, gg) => propAxe(f, hx, hy, a, gg, { tilt: 0, len: 110 }) } });
+    const ax = lerp(180, 400, lunge) + sh * (1 + 1.5 * raise2), s = 1.95;
+    drawSil(fig, ax, g, s, '#050000');
+    for (const sx of [-1, 1]) { const ex = ax + sx * fig.geo.hr * .36 * s, ey = g + (fig.geo.headY + fig.geo.hr * .06) * s; circle(ex, ey, 22, rgrad(ex, ey, 0, 22, [[0, 'rgba(255,90,60,.9)'], [1, 'rgba(255,40,20,0)']])); circle(ex, ey, 6, '#ffd2a0'); }
+    for (let i = 0; i < 6; i++) { const a = [-58, 58, -34, 34, -12, 12][i] * D2R, nx = ax + Math.sin(a) * fig.geo.hr * 1.05 * s, ny = g + (fig.geo.headY - Math.cos(a) * fig.geo.hr * 1.05) * s; circle(nx, ny, 9, '#ff9a50'); }
+    if (hitK > 0 && hitK < 1) { // the cut: a white arc, then the spray
+      alpha(1 - hitK, () => { ctx.strokeStyle = '#fff1e6'; ctx.lineWidth = 30 * (1 - hitK); ctx.beginPath(); ctx.arc(520, 1150, 260, -1.9, .5); ctx.stroke(); });
+      blood(600, 1200, hitK, 91, 28, 420);
+    }
+    restore();
+    flash(.6 * (1 - inv(fzK, fzK + .12, t)) * (t >= fzK ? 1 : 0), '#fff');
+    flash(inv(T.pain - .25, T.pain, t), '#000');
   }, { vig: .6 });
 
   // ================= 7. PAIN / RAGE =================
@@ -1005,7 +1100,9 @@ function buildAll() {
   G(ct('c4'), T.sold, grey('THE CHILD FELL FROM THE STARS.', ct('c4')), redS('SLAVERS FOUND HIM FIRST.', ct('c5')));
   G(ct('c6'), T.arena, grey('THEY SOLD HIM TO THE FIGHTING PITS', ct('c6')), red("OF DESH'EA.", wt('c6', 'of')));
   G(ct('c7'), T.masters, grey('THE CROWD WANTED BLOOD.', ct('c7')), red('HE GAVE THEM RIVERS.', ct('c8')));
-  G(ct('c9'), T.pain, grey('HIS MASTERS WANTED MORE.', ct('c9')), red("SO THEY DROVE THE BUTCHER'S NAILS INTO HIS SKULL.", ct('c10')));
+  G(ct('c9'), memIn - .02, grey('HIS MASTERS WANTED MORE.', ct('c9')), red('THEY ORDERED HIM TO KILL OENOMAUS,', ct('o1')));
+  G(memIn, T.surgery, grey('THE GLADIATOR WHO RAISED HIM LIKE A SON.', ct('o2')), redS('HE REFUSED.', ct('o3')));
+  G(ct('c10'), T.pain, grey("SO THEY DROVE THE BUTCHER'S NAILS INTO HIS SKULL...", ct('c10')), redS('...AND SET HIM ON OENOMAUS ANYWAY.', ct('o4')));
   G(ct('c11'), T.revolt, grey('THE NAILS PUNISHED EVERY FEELING...', ct('c11')), { ...red('EXCEPT RAGE.', ct('c12')), shake: 1 });
   G(ct('c13'), ct('c14') - .05, grey('SO HE TURNED THAT RAGE ON HIS MASTERS.', ct('c13')));
   G(ct('c14'), T.mount, grey('HE BROKE HIS CHAINS.', ct('c14')), red('AND FREED HIS BROTHERS AND SISTERS.', ct('c15')));
