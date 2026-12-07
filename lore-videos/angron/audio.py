@@ -301,6 +301,10 @@ def sfx(kind, g=1.0, dur=None):
         th = kick(80, 40, .3, 12) * .4; x[s0:s0 + len(th)] += th[:n - s0]
         return x * g
     # ---- foley (v21) ----
+    if kind == 'boo':  # crowd turning on him: a low, falling murmur of disapproval
+        d = dur or 1.8; n = int(d * SR); t = tt(d)
+        base = bp(noise(n), 180, 700) * (1 + .5 * np.sin(2 * np.pi * 3.1 * t))
+        return base * env_asr(n, .25, .7) * np.linspace(1, .6, n) * .22 * g
     if kind == 'foot':  # bare/booted footfall on sand or stone: soft thud plus grit
         n = int(.28 * SR)
         return (kick(95, 50, .28, 16) * .45 + bp(noise(n), 900, 4200) * env_ad(n, .001, .05) * .3) * g
@@ -410,6 +414,19 @@ def section(m, d):
         t = tt(d); x = drone(D2, d, .09, 400) * (1 + t / d)
         cluster = sum(np.sin(2 * np.pi * f * t) for f in (587.3, 622.3, 659.3)) * .012 * (t / d)
         return np.tanh(x * 2) * .6 + cluster
+    if m == 'order':  # the kill order: slow war drum under a minor rub, tightening
+        t = tt(d); x = drone(D2, d, .08, 280) * (.8 + .2 * np.sin(2 * np.pi * 2 * t))
+        return x + taiko_pattern(d, .6, [(0, .9), (3, .5)], .3, 70) + pad([D3, F3, 155.56], d, .4, .5, 700, .05)
+    if m == 'memory':  # the cell: a warm music-box arpeggio over a soft major pad
+        t = tt(d); box = np.zeros(len(t)); notes = [587.3, 740.0, 880.0, 740.0, 1174.7, 880.0, 740.0, 587.3]
+        for i in range(int(d / .3) + 1):
+            s0 = int((.05 + i * .3) * SR); f = notes[i % len(notes)]; L = tt(1.2)
+            nb = (np.sin(2 * np.pi * f * L) + .3 * np.sin(2 * np.pi * f * 3 * L)) * np.exp(-L * 4) * .07
+            box[s0:s0 + len(nb)] += nb[:max(0, len(t) - s0)]
+        return box + pad([D3, 185.0, A3], d, .3, .5, 1100, .06)
+    if m == 'frenzy':
+        t = tt(d); x = np.tanh(drone(D2, d, .12, 500) * 3) * .5
+        return x + taiko_pattern(d, .18, [(0, 1), (1, .7), (2, .9), (3, .7)], .45, 90)
     if m == 'revolt':
         return drone(D2, d, .08) + taiko_pattern(d, .25, [(0, 1), (1, .7), (2, .9), (2.5, .6), (3, .8), (3.5, .7)], .45, 110) + pad([D3, F3, A3], d, .3, .6, 1200, .07)
     if m == 'snow':
@@ -455,7 +472,7 @@ def load_vo():
 
 
 SCORE = {'motif', 'motiffrag', 'choir', 'choiro'}
-SUSTAINED = {'crowd', 'cheer', 'roar', 'charge', 'drill', 'wind', 'march', 'shiphum', 'hum', 'shine', 'gate', 'crowdswell'}
+SUSTAINED = {'boo', 'crowd', 'cheer', 'roar', 'charge', 'drill', 'wind', 'march', 'shiphum', 'hum', 'shine', 'gate', 'crowdswell'}
 
 
 def db(x):

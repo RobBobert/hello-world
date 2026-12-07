@@ -135,7 +135,7 @@ function buildAll() {
 
   MUSIC = [
     [0, T.slider, 'alarm'], [T.slider, T.planet, 'slider'], [T.planet, T.pod, 'planet'], [T.pod, T.arena, 'story'],
-    [T.arena, T.masters, 'arena'], [T.masters, T.frenzy, 'nails'], [T.frenzy, T.pain, 'pain'], [T.pain, T.revolt, 'pain'], [T.revolt, T.mount, 'revolt'],
+    [T.arena, T.masters, 'arena'], [T.masters, T.oeno, 'nails'], [T.oeno, ct('o2') - .12, 'order'], [ct('o2') - .12, ce('o2') + .2, 'memory'], [ce('o2') + .2, T.surgery, 'order'], [T.surgery, T.frenzy, 'nails'], [T.frenzy, T.pain, 'frenzy'], [T.pain, T.revolt, 'pain'], [T.revolt, T.mount, 'revolt'],
     [T.mount, T.army, 'snow'], [T.army, T.emperor, 'army'], [T.emperor, T.tele, 'emperor'], [T.tele, T.hall, 'loss'],
     [T.hall, T.name, 'ship'], [T.name, T.end, 'legion'], [T.end, T.fin, 'end'],
   ].map(([t0, t1, m]) => ({ t0: +t0.toFixed(3), t1: +t1.toFixed(3), m }));
@@ -537,9 +537,9 @@ function buildAll() {
 
   // ================= 6a2. OENOMAUS: THE ORDER, THE MEMORY, THE REFUSAL =================
   const memIn = ct('o2') - .12, memOut = ce('o2') + .2, refT = wt('o3', 'refused') + .05, dropK = tt => inv(refT, refT + .38, tt);
-  cue(wt('o1', 'kill') - .05, 'crowdswell', .9, { dur: 2.2 }); cue(wt('o1', 'kill'), 'sting', .7);
+  cue(wt('o1', 'kill') - .05, 'crowdswell', .9, { dur: 2.2 }); cue(wt('o1', 'kill'), 'sting', .7); cue(wt('o1', 'kill') - .12, 'whoosh', .5);
   cue(memIn - .05, 'whoosh', .6); cue(memIn, 'shine', .5); cue(memOut - .05, 'whoosh', .6);
-  cue(refT + .36, 'clang', 1.1); cue(refT + .4, 'thud', .7); cue(refT + .5, 'crowd', .7, { dur: 1.6 }); cue(refT + .78, 'cloth', .8); cue(refT + .8, 'growl', .6, { dur: .7 }); cue(refT - .1, 'gap', 1, { dur: .1 });
+  cue(refT + .36, 'clang', 1.1); cue(refT + .4, 'thud', .7); cue(refT + .5, 'boo', 1, { dur: 1.8 }); cue(refT + .78, 'cloth', .8); cue(refT + .8, 'growl', .6, { dur: .7 }); cue(refT - .1, 'gap', 1, { dur: .1 });
   impact(refT + .37, 8, null, 0, { zoom: .02, x: 470, y: 1460 });
   const looseAxe = (x, y, rot) => { save(); ctx.translate(x, y); ctx.rotate(rot);
     rect(-7, -110, 14, 200, '#5a3a22'); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(-7, -110, 14, 200);
