@@ -414,7 +414,7 @@ function buildAll() {
   scene(T.arena, T.masters, (t0, lt) => {
     const ta = hitStop(t0, AST), t = ta;
     const excite = .3 + .4 * inv(hit3, hit3 + .3, t) + .5 * inv(rip, rip + .25, t) + .3 * inv(ct('c7'), ct('c7') + .4, t);
-    arenaBG(t, { excite, rt: t0, throwT: rip + .12, hits: [[hA, 560, .45], [hB, 550, .5], [hC, 650, .8], [hit1, 740, 1], [hit2, 760, .8], [hit3, 760, .9], [rip, 760, 1.6], [rip + .55, 760, 1.2]] });
+    arenaBG(t, { excite, rt: t0, cheer: E.outC(inv(rip + .05, rip + .4, t)) * (1 - .4 * inv(rip + 1.6, rip + 2.6, t)), throwT: rip + .12, hits: [[hA, 560, .45], [hB, 550, .5], [hC, 650, .8], [hit1, 740, 1], [hit2, 760, .8], [hit3, 760, .9], [rip, 760, 1.6], [rip + .55, 760, 1.2]] });
     { const hk = [hA, hB, hC, hit1, hit2, hit3].reduce((m, h) => m + (t0 >= h ? Math.exp(-(t0 - h) * 7) : 0), 0);
       setLight({ x: 820, y: 380, col: '255,228,180', shade: '90,40,50', k: .42, rim: .45 + .6 * hk, wash: hk > .05 ? ['255,255,255', .3 * hk, 'screen'] : null, cast: { a: .3, flat: -.26, gy: ARG } }); }
     godRays(820, 380, t, .5, '255,225,170', 7, .4, 2200, Math.PI / 2 + .5);
@@ -1190,7 +1190,7 @@ function arenaFG(t, dusk) {
   });
 }
 function arenaBG(t, o = {}) {
-  const { excite = .5, dusk = false, flee = 0, hits = null, rt = t } = o;
+  const { excite = .5, dusk = false, flee = 0, hits = null, rt = t, cheer = 0 } = o;
   const hop = (x, y, i, k) => { if (!hits) return 0; let j = 0; const dl = ((i * 7919 + k * 104729) % 97) / 97 * .08; for (const [h, hx, a] of hits) j = Math.max(j, react(rt - h - Math.abs(x - hx) / 2600 - dl, .5) * a); return j; };
   rect(-120, 0, W + 240, H, vgrad(0, 840, dusk ? [[0, '#3a0f14'], [1, '#a2301e']] : [[0, '#a8401f'], [1, '#e48a46']]));
   depth(.2, () => sun(820, 380, 80, dusk ? '#f0a070' : '#f6e3b4', dusk ? 'rgba(255,140,100,' : 'rgba(255,220,170,'));
@@ -1202,7 +1202,8 @@ function arenaBG(t, o = {}) {
     for (let i = -3; i < n + 3; i++) {
       const x = i * (W / (n - 1)) + (k % 2) * 18, bob = Math.sin(t * (5 + excite * 6) + i * 1.7 + k) * (3 + excite * 6);
       const col = ['#4a2a1c', '#5a3424', '#3b2216', '#6a3f2a'][Math.floor(r() * 4)];
-      const jp = hop(x, y, i, k), hy = y + 30 + bob - jp * 38; ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(x - 20, hy + 12, 40, 70, 12); ctx.fill(); circle(x, hy, 18, col);
+      const pump = cheer > 0 ? Math.max(0, Math.sin(t * 9 + i * 2.3 + k * 1.1)) * cheer : 0; // the stands on their feet, fists pumping
+      const jp = Math.max(hop(x, y, i, k), pump * .8), hy = y + 30 + bob - jp * 38; ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(x - 20, hy + 12, 40, 70, 12); ctx.fill(); circle(x, hy, 18, col);
       if (jp > .3) { line(x - 14, hy + 20, x - 24, hy - 26, col, 9); line(x + 14, hy + 20, x + 24, hy - 26, col, 9); }
       if (r() < excite * .9) { const up = Math.sin(t * 7 + i) * .3; line(x + 14, hy + 20, x + 26 + up * 10, hy - 30, col, 9); }
     }
