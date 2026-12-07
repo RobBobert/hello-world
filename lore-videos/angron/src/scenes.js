@@ -594,7 +594,7 @@ function buildAll() {
         withT(bx, by, q * 1.6, 0, () => { for (const [x0, y0, w0, h0, r0] of [[-12, 18, 24, 58, 10], [-34, -30, 68, 56, 16]]) { ctx.beginPath(); ctx.roundRect(x0, y0, w0, h0, r0); ctx.fillStyle = '#d8ae3d'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.stroke(); } for (let i = 0; i < 3; i++) line(-26, -14 + i * 14, 22, -14 + i * 14, '#8a6a1a', 3); }); } }
     restore();
     alpha(inv(wt('o1', 'oenomaus') - .1, wt('o1', 'oenomaus') + .25, t) * (1 - inv(memIn - .3, memIn, t)), () => {
-      serifText('OENOMAUS', 760, 880, 50, CAP_GOLD, 1, 700, 4); serifText('THE MAN WHO RAISED HIM', 760, 936, 28, '#e6dfd2', .9, 700, 3); });
+      serifText('OENOMAUS', 760, 880, 50, CAP_GOLD, 1, 700, 4); serifText('THE ONLY FATHER HE KNEW', 760, 936, 28, '#e6dfd2', .9, 700, 3); });
   }, { vig: .55 });
 
   // ================= 6b. THE NAILS =================
@@ -654,7 +654,7 @@ function buildAll() {
     rect(-200, g, W + 400, H - g, '#140102');
     // Oenomaus: arms open, he does not fight back
     const of = oenomausFig({ aL: -40, aR: 40, bendL: 8, bendR: 8 });
-    drawSil(of, 640 + 30 * fall, g + 20 * fall, 1.9, '#0b0000', { flip: true, rot: 1.25 * fall });
+    drawSil(of, 640 + 30 * fall, g + 20 * fall, 1.9, '#3a0808', { flip: true, rot: 1.25 * fall });
     if (fall >= 1) bloodPool(820, g + 4, t, fzK + .6, 160);
     // Angron: a black shape with burning eyes, lunging in with the axe high, then cutting down
     const raise2 = E.back(inv(fzK + .75, fzK + 1.05, t));
