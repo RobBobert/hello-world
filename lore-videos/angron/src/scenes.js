@@ -508,7 +508,7 @@ function buildAll() {
     blood(HITS[5][1][0], HITS[5][1][1], inv(hit3, hit3 + 1.1, t0), 5, 18, 320);
     debris(420, g, t0, hit3, 85, 14, '#8a5634', 1.1); debris(800, g, t0, hit3, 86, 8, '#8a5634', .8);
     arenaFG(t);
-  }, { vig: .5, dust: ['255,225,190', 36], pan: t => 80 * E.io(inv(rip + .15, rip + .8, t)) });
+  }, { vig: .5, dust: ['255,225,190', 36], pan: t => 70 + 80 * E.io(inv(rip + .15, rip + .8, t)) });
   bot(T.arena + .15, hA - .1, 'YEARS LATER', 58);
   // the camera arcs with the exchange: drifts left over the parries, swings right as Angron drives forward
   SCENES[SCENES.length - 1].arc = (t, lt) => { const m = (kf(t - .12, A_X) + kf(t - .12, G_X)) / 2; return (m - 600) * .55 + Math.sin(lt * .9) * 10; };
@@ -1192,14 +1192,14 @@ function arenaFG(t, dusk) {
 function arenaBG(t, o = {}) {
   const { excite = .5, dusk = false, flee = 0, hits = null, rt = t, cheer = 0 } = o;
   const hop = (x, y, i, k) => { if (!hits) return 0; let j = 0; const dl = ((i * 7919 + k * 104729) % 97) / 97 * .08; for (const [h, hx, a] of hits) j = Math.max(j, react(rt - h - Math.abs(x - hx) / 2600 - dl, .5) * a); return j; };
-  rect(-120, 0, W + 240, H, vgrad(0, 840, dusk ? [[0, '#3a0f14'], [1, '#a2301e']] : [[0, '#a8401f'], [1, '#e48a46']]));
+  rect(-200, 0, W + 400, H, vgrad(0, 840, dusk ? [[0, '#3a0f14'], [1, '#a2301e']] : [[0, '#a8401f'], [1, '#e48a46']]));
   depth(.2, () => sun(820, 380, 80, dusk ? '#f0a070' : '#f6e3b4', dusk ? 'rgba(255,140,100,' : 'rgba(255,220,170,'));
   ctx.save(); if (ARC) ctx.translate(ARC * .5, 0); // stands and crowd at depth .5
   const tiers = [[520, '#a9673d'], [650, '#b8754a'], [780, '#a9673d']];
   for (let k = 0; k < 3; k++) {
-    const [y, c] = tiers[k]; rect(-120, y, W + 240, 140, c); line(-120, y, W + 120, y, INK, 4);
+    const [y, c] = tiers[k]; rect(-200, y, W + 400, 140, c); line(-200, y, W + 200, y, INK, 4);
     const r = rng(100 + k); const n = 26;
-    for (let i = -3; i < n + 3; i++) {
+    for (let i = -5; i < n + 5; i++) {
       const x = i * (W / (n - 1)) + (k % 2) * 18, bob = Math.sin(t * (5 + excite * 6) + i * 1.7 + k) * (3 + excite * 6);
       const col = ['#4a2a1c', '#5a3424', '#3b2216', '#6a3f2a'][Math.floor(r() * 4)];
       const pump = cheer > 0 ? Math.max(0, Math.sin(t * 9 + i * 2.3 + k * 1.1)) * cheer : 0; // the stands on their feet, fists pumping
@@ -1217,9 +1217,9 @@ function arenaBG(t, o = {}) {
   ctx.restore();
   // podium wall with gates (depth .8)
   ctx.save(); if (ARC) ctx.translate(ARC * .2, 0);
-  rect(-120, 920, W + 240, 150, '#8f5634'); line(-120, 920, W + 120, 920, INK, 5);
-  texFill('stone', -120, 922, W + 240, 148, 1);
-  for (let i = -1; i < 7; i++) { const x = 60 + i * 180; ctx.fillStyle = '#2a140c'; ctx.beginPath(); ctx.roundRect(x, 945, 110, 125, [55, 55, 0, 0]); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); }
+  rect(-200, 920, W + 400, 150, '#8f5634'); line(-200, 920, W + 200, 920, INK, 5);
+  texFill('stone', -200, 922, W + 400, 148, 1);
+  for (let i = -1; i < 8; i++) { const x = 60 + i * 180; ctx.fillStyle = '#2a140c'; ctx.beginPath(); ctx.roundRect(x, 945, 110, 125, [55, 55, 0, 0]); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); }
   ctx.restore();
   rect(-160, 1070, W + 320, H - 1070, vgrad(1070, H, dusk ? [[0, '#9a4a2c'], [1, '#5e2a18']] : [[0, '#dca064'], [1, '#b06a3a']]));
   texFill('sand', -160, 1072, W + 320, H - 1072, 1); texFill('sand', -160, 1072, W + 320, H - 1072, .5, 'source-over', 2.2);

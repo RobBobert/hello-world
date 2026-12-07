@@ -4,8 +4,8 @@ A 9:16 Warhammer 40k lore short in the same style as the Sanguinius short: a dis
 map, a legion slider that lands on **XII · Angron / World Eaters**, then his backstory from Nuceria to the
 naming of the World Eaters. It runs 108.5 s at 1080x1920, 30 fps.
 
-Final video: `angron_lore_short_v32.mp4`. Earlier versions are in git history: v1 as `angron_lore_short.mp4`, v2 as
-`angron_lore_short_v2.mp4`, v12 as `angron_lore_short_v12.mp4`, v22 as `angron_lore_short_v22.mp4`. The other versions were never committed as video, but
+Final video: `angron_lore_short_v33.mp4`. Earlier versions are in git history: v1 as `angron_lore_short.mp4`, v2 as
+`angron_lore_short_v2.mp4`, v12 as `angron_lore_short_v12.mp4`, v22 as `angron_lore_short_v22.mp4`, v32 as `angron_lore_short_v32.mp4`. The other versions were never committed as video, but
 each one rebuilds from its commit (see the Changelog).
 
 ## Rebuild
@@ -17,7 +17,7 @@ NODE_PATH=/opt/node-tools/node_modules node render.js --cues-only  # export SFX 
 python3 audio.py                                                   # score + SFX + VO mix -> build/mix.wav
 NODE_PATH=/opt/node-tools/node_modules node render.js --workers 4  # frames -> build/video_silent.mp4
 ffmpeg -i build/video_silent.mp4 -i build/mix.wav -c:v libx264 -preset slow -crf 22 -tune film -pix_fmt yuv420p \
-  -c:a aac -b:a 192k -shortest -movflags +faststart angron_lore_short_v32.mp4
+  -c:a aac -b:a 192k -shortest -movflags +faststart angron_lore_short_v33.mp4
 ```
 
 `./make_version.sh v22 55.8 8` runs all of that in one go: audio and video in parallel, then the mux and an 8-second
@@ -76,7 +76,7 @@ position on the galaxy map is stylised.
   tremor carry into the chain break (he shakes harder until the chains snap), the refusal, the War Hounds
   hall and the sons scene.
 
-v3 to v32 are cumulative. Each builds on the one before. Tags could not be pushed, so the commit for each
+v3 to v33 are cumulative. Each builds on the one before. Tags could not be pushed, so the commit for each
 version is listed instead. Check out the commit and run `./make_version.sh vN` to rebuild that version.
 
 - **v3** (`43e8ddb`): Fight choreography. Keyframed poses with hit-stop (the animation freezes for a few frames
@@ -165,4 +165,7 @@ version is listed instead. Check out the commit and run `./make_version.sh vN` t
   frames; -14.0 LUFS integrated, -0.5 dBFS true peak. Softer brows on the child in the flashback, smaller
   dust puff under the dropped axe.
 - **v31** (`4600b20`): After the rip-out the stands stay on their feet, fists pumping, through the cheer.
-- **v32**: Final master, CRF 22 (about 66 MB), 108.5 s.
+- **v32** (`14d1788`): Final master, CRF 22 (about 66 MB), 108.5 s.
+- **v33**: No halftone dots in the shading on any figure, in any scene; the shade band is now flat. The arena
+  fight is framed 70 px further left so the gladiator stays in frame during the charge, with the stands widened
+  to cover the pan. Final master, CRF 22 (about 66 MB).

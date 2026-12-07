@@ -315,7 +315,7 @@ function litPass(fig, x, y, s, o = {}) {
   };
   const d = (L.d ?? 18) * 1.45 * s;
   if (L.wash) band(null, L.wash[0], L.wash[2] || 'multiply', L.wash[1] * a, false);
-  band([dx * d, dy * d], L.shade || '40,30,70', 'multiply', (L.k ?? .5) * 1.12 * a, true, L.dots === 0 ? 0 : (L.dots ?? .22) * a);
+  band([dx * d, dy * d], L.shade || '40,30,70', 'multiply', (L.k ?? .5) * 1.12 * a, true, 0); // no halftone dots in the shade
   band([-dx * d * .3, -dy * d * .3], L.col, 'screen', (L.rim ?? .5) * 1.25 * a, false);
   const R2 = L.rim2; if (R2 && R2.k > .02) {
     let ex = R2.x - x, ey = R2.y - (y + (g.bodyTop + g.bh * .2) * s); const l2 = Math.hypot(ex, ey);
