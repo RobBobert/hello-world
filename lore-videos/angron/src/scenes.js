@@ -539,7 +539,7 @@ function buildAll() {
   const memIn = ct('o2') - .12, memOut = ce('o2') + .2, refT = wt('o3', 'refused') + .05, dropK = tt => inv(refT, refT + .38, tt);
   cue(wt('o1', 'kill') - .05, 'crowdswell', .9, { dur: 2.2 }); cue(wt('o1', 'kill'), 'sting', .7);
   cue(memIn - .05, 'whoosh', .6); cue(memIn, 'shine', .5); cue(memOut - .05, 'whoosh', .6);
-  cue(refT + .36, 'clang', 1.1); cue(refT + .4, 'thud', .7); cue(refT + .5, 'crowd', .7, { dur: 1.6 }); cue(refT - .1, 'gap', 1, { dur: .1 });
+  cue(refT + .36, 'clang', 1.1); cue(refT + .4, 'thud', .7); cue(refT + .5, 'crowd', .7, { dur: 1.6 }); cue(refT + .78, 'cloth', .8); cue(refT + .8, 'growl', .6, { dur: .7 }); cue(refT - .1, 'gap', 1, { dur: .1 });
   impact(refT + .37, 8, null, 0, { zoom: .02, x: 470, y: 1460 });
   const looseAxe = (x, y, rot) => { save(); ctx.translate(x, y); ctx.rotate(rot);
     rect(-7, -110, 14, 200, '#5a3a22'); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(-7, -110, 14, 200);
@@ -576,18 +576,22 @@ function buildAll() {
     const g = ARG;
     // Oenomaus: unarmed, waiting; on the refusal a small nod
     const nod = after ? .06 * react(t - refT - .5, .7) : 0;
-    drawFig(oenomausFig({ mood: after && t > refT + .4 ? 'smile' : 'sad', look: -.5, aL: -14, aR: 14, bendL: 10, bendR: 10 }), 760, g, 1.85, { flip: true, rot: nod });
+    drawFig(oenomausFig({ mood: after && t > refT + .4 ? 'smile' : 'sad', look: -.5, aL: -14, aR: 14, bendL: 10, bendR: 10, flap: Math.sin(t * 2.2) * 4 }), 760, g - 3 * Math.sin(t * 2.2), 1.85, { flip: true, rot: nod });
     // Angron: axe in hand while ordered; he opens his hand and lets it fall, then looks up at the box
     const up = E.io(inv(refT + .45, refT + .9, t)), ordered = inv(wt('o1', 'kill'), wt('o1', 'kill') + .3, t);
-    const aR = after ? lerp(18, 4, E.outC(dk)) : 18, flapR = after ? 0 : 0;
-    const fig = angronFig({ age: 'adult', mood: after ? 'angry' : 'worried', shackles: true, aR, aL: -16, bendR: after ? lerp(28, 6, dk) : 28, bendL: 12,
+    const trem = after ? 0 : ordered * (noise1(t * 30, 5) - .5) * 10, defy = E.back(inv(refT + .75, refT + 1.05, t));
+    const aR = (after ? lerp(18, 4, E.outC(dk)) : 18) + trem, flapR = 0;
+    const fig = angronFig({ age: 'adult', mood: after ? 'angry' : 'worried', shackles: true, aR, aL: lerp(-16, -150, defy), bendR: after ? lerp(28, 6, dk) : 28, bendL: lerp(12, 20, defy),
       look: after ? lerp(.5, -.3, up) : lerp(.5, -.2, ordered * (1 - inv(wt('o1', 'kill') + .6, wt('o1', 'kill') + 1, t))), lookY: after ? -.9 * up : -.6 * ordered * (1 - inv(wt('o1', 'kill') + .6, wt('o1', 'kill') + 1, t)),
-      fistL: after && t > refT + .5, clench: after ? .5 * up : 0, flap: flapR,
+      fistL: after && t > refT + .5, clench: after ? .5 * up : 0, flap: flapR, browShake: ordered * (after ? 0 : .6),
       itemR: dk > 0 ? null : { fn: (f, hx, hy, a, gg) => propAxe(f, hx, hy, a, gg, { tilt: 0, len: 110 }) } });
     drawFig(fig, 330, g, 1.9);
     if (dk > 0) { const hx = 330 + 70, hy = g - 230; const x = lerp(hx + 20, 470, dk), y = lerp(hy, g - 14, E.inQ(dk)) - (dk >= 1 ? 0 : 0);
       looseAxe(x, y, lerp(0, 1.42, E.inQ(dk)) + (dk >= 1 ? .02 * react(t - refT - .38, .25) : 0));
       if (dk >= 1) dustRing(470, g, t, refT + .38, 170); }
+    { const kT = wt('o1', 'kill') - .1, q = E.back(inv(kT, kT + .25, t)) * (1 - inv(memIn - .35, memIn - .1, t)), bx = 540, by = 770 + 10 * Math.sin(t * 3);
+      if (q > 0) { circle(bx, by, 120 * q, rgrad(bx, by, 0, 120 * q, [[0, 'rgba(255,60,40,.45)'], [1, 'rgba(255,60,40,0)']]));
+        withT(bx, by, q * 1.6, 0, () => { for (const [x0, y0, w0, h0, r0] of [[-12, 18, 24, 58, 10], [-34, -30, 68, 56, 16]]) { ctx.beginPath(); ctx.roundRect(x0, y0, w0, h0, r0); ctx.fillStyle = '#d8ae3d'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.stroke(); } for (let i = 0; i < 3; i++) line(-26, -14 + i * 14, 22, -14 + i * 14, '#8a6a1a', 3); }); } }
     restore();
     alpha(inv(wt('o1', 'oenomaus') - .1, wt('o1', 'oenomaus') + .25, t) * (1 - inv(memIn - .3, memIn, t)), () => {
       serifText('OENOMAUS', 760, 880, 50, CAP_GOLD, 1, 700, 4); serifText('THE MAN WHO RAISED HIM', 760, 936, 28, '#e6dfd2', .9, 700, 3); });
