@@ -19,7 +19,7 @@ CLIPS = [
     ("c6",  15.26, 17.72, 0.45),  # They sold him to the fighting pits of Desh'ea.
     ("c7",  17.95, 19.62, 0.50),  # The crowd wanted blood.
     ("c8",  19.95, 21.38, 0.30),  # He gave them rivers.
-    ("c9",  21.60, 23.22, 3.40),  # His masters wanted more.
+    ("c9",  21.60, 23.22, 4.45),  # His masters wanted more.
     ("c10", 23.40, 26.15, 0.25),  # So they drove the Butcher's Nails into his skull.
     ("c11", 26.40, 28.42, 0.80),  # The Nails punished every feeling...
     ("c12", 28.58, 29.80, 0.30),  # except rage.

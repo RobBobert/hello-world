@@ -285,6 +285,21 @@ def sfx(kind, g=1.0, dur=None):
         x = saw(38, t) + saw(38.6, t) + .6 * np.sin(2 * np.pi * 76 * t)
         x = lp(x, 160, 4) * (1 + .5 * np.sin(2 * np.pi * 2.2 * t))
         return np.tanh(x * 1.6) * env_asr(n, d * .35, .5) * .32 * g
+    # ---- gore (v23) ----
+    if kind == 'gore':  # axe biting into a body: wet thud, crunch of bone, a short splatter
+        n = int(.6 * SR); x = kick(110, 45, .5, 10)[:n] * .7
+        x = np.pad(x, (0, n - len(x))); cr = bp(noise(n), 1200, 5000) * env_ad(n, .001, .06) * .6
+        sp = bp(noise(n), 400, 2500) * env_ad(n, .02, .25) * .35
+        return (x + cr + sp) * g
+    if kind == 'spurt':  # one pulse of the fountain: a soft wet hiss
+        n = int(.3 * SR); t = tt(.3)
+        return bp(noise(n), 700, 3500) * env_ad(n, .015, .16) * (.7 + .3 * np.sin(2 * np.pi * 30 * t)) * .3 * g
+    if kind == 'rip':  # the axe torn out: a sucking tear, then the blade scraping free
+        n = int(.55 * SR); t = tt(.55)
+        tear = bp(noise(n), 300, 1800) * env_asr(n, .12, .1) * np.clip(t / .25, 0, 1) * .55
+        scrape = metal([1900, 2850, 4100], .35, 12, .4); x = tear.copy(); s0 = int(.22 * SR); x[s0:s0 + len(scrape)] += scrape[:n - s0] * .5
+        th = kick(80, 40, .3, 12) * .4; x[s0:s0 + len(th)] += th[:n - s0]
+        return x * g
     # ---- foley (v21) ----
     if kind == 'foot':  # bare/booted footfall on sand or stone: soft thud plus grit
         n = int(.28 * SR)
