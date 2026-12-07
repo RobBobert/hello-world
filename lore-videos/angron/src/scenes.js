@@ -556,7 +556,7 @@ function buildAll() {
       save(); ctx.translate(W / 2, 1100); ctx.scale(z, z); ctx.translate(-W / 2, -1100);
       rect(0, g - 10, W, H - g + 10, '#3a2614');
       for (let i = 0; i < 40; i++) { const r0 = rng(700 + i); line(r0() * W, g + r0() * 300, r0() * W, g + r0() * 300, '#a8823e', 4); }
-      drawFig(angronFig({ age: 'child', mood: 'smile', look: .7, lookY: -.7, aL: -15, aR: 25 }), 400, g, 2.1);
+      drawFig(angronFig({ age: 'child', mood: 'smile', brow: -.6, look: .7, lookY: -.7, aL: -15, aR: 25 }), 400, g, 2.1);
       drawFig(oenomausFig({ mood: 'smile', look: -.6, lookY: .5, aR: 150 + 4 * Math.sin(t * 2), bendR: 40, aL: -12 }), 640, g, 2.0, { flip: true });
       restore();
       // faded photograph: sepia wash, grain, burnt vignette, flash at each edge
@@ -588,7 +588,7 @@ function buildAll() {
     drawFig(fig, 330, g, 1.9);
     if (dk > 0) { const hx = 330 + 70, hy = g - 230; const x = lerp(hx + 20, 470, dk), y = lerp(hy, g - 14, E.inQ(dk)) - (dk >= 1 ? 0 : 0);
       looseAxe(x, y, lerp(0, 1.42, E.inQ(dk)) + (dk >= 1 ? .02 * react(t - refT - .38, .25) : 0));
-      if (dk >= 1) dustRing(470, g, t, refT + .38, 170); }
+      if (dk >= 1) dustRing(470, g, t, refT + .38, 110); }
     { const kT = wt('o1', 'kill') - .1, q = E.back(inv(kT, kT + .25, t)) * (1 - inv(memIn - .35, memIn - .1, t)), bx = 540, by = 770 + 10 * Math.sin(t * 3);
       if (q > 0) { circle(bx, by, 120 * q, rgrad(bx, by, 0, 120 * q, [[0, 'rgba(255,60,40,.45)'], [1, 'rgba(255,60,40,0)']]));
         withT(bx, by, q * 1.6, 0, () => { for (const [x0, y0, w0, h0, r0] of [[-12, 18, 24, 58, 10], [-34, -30, 68, 56, 16]]) { ctx.beginPath(); ctx.roundRect(x0, y0, w0, h0, r0); ctx.fillStyle = '#d8ae3d'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.stroke(); } for (let i = 0; i < 3; i++) line(-26, -14 + i * 14, 22, -14 + i * 14, '#8a6a1a', 3); }); } }
