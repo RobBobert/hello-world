@@ -2,10 +2,10 @@
 
 A 9:16 Warhammer 40k lore short in the same style as the Sanguinius short: a distress signal on the Imperial
 map, a legion slider that lands on **XII · Angron / World Eaters**, then his backstory from Nuceria to the
-naming of the World Eaters. It runs 92.9 s at 1080x1920, 30 fps.
+naming of the World Eaters. It runs 108.5 s at 1080x1920, 30 fps.
 
-Final video: `angron_lore_short_v22.mp4`. Earlier versions are in git history: v1 as `angron_lore_short.mp4`, v2 as
-`angron_lore_short_v2.mp4`, v12 as `angron_lore_short_v12.mp4`. The other versions were never committed as video, but
+Final video: `angron_lore_short_v32.mp4`. Earlier versions are in git history: v1 as `angron_lore_short.mp4`, v2 as
+`angron_lore_short_v2.mp4`, v12 as `angron_lore_short_v12.mp4`, v22 as `angron_lore_short_v22.mp4`. The other versions were never committed as video, but
 each one rebuilds from its commit (see the Changelog).
 
 ## Rebuild
@@ -17,7 +17,7 @@ NODE_PATH=/opt/node-tools/node_modules node render.js --cues-only  # export SFX 
 python3 audio.py                                                   # score + SFX + VO mix -> build/mix.wav
 NODE_PATH=/opt/node-tools/node_modules node render.js --workers 4  # frames -> build/video_silent.mp4
 ffmpeg -i build/video_silent.mp4 -i build/mix.wav -c:v libx264 -preset slow -crf 22 -tune film -pix_fmt yuv420p \
-  -c:a aac -b:a 192k -shortest -movflags +faststart angron_lore_short_v22.mp4
+  -c:a aac -b:a 192k -shortest -movflags +faststart angron_lore_short_v32.mp4
 ```
 
 `./make_version.sh v22 55.8 8` runs all of that in one go: audio and video in parallel, then the mux and an 8-second
@@ -76,7 +76,7 @@ position on the galaxy map is stylised.
   tremor carry into the chain break (he shakes harder until the chains snap), the refusal, the War Hounds
   hall and the sons scene.
 
-v3 to v22 are cumulative. Each builds on the one before. Tags could not be pushed, so the commit for each
+v3 to v32 are cumulative. Each builds on the one before. Tags could not be pushed, so the commit for each
 version is listed instead. Check out the commit and run `./make_version.sh vN` to rebuild that version.
 
 - **v3** (`43e8ddb`): Fight choreography. Keyframed poses with hit-stop (the animation freezes for a few frames
@@ -137,7 +137,32 @@ version is listed instead. Check out the commit and run `./make_version.sh vN` t
   Angron gets a brass motif (D, A, B-flat over timpani) on the arena kill, after "rage", at the break and under
   the end card. The Emperor gets a choir, which returns as an open fifth over the loss music when he takes
   Angron. The themes dip less under the voice than the bed does. Stingers mark five story turns.
-- **v22**: Bug sweep and final master. Foreground blur is worked out at half resolution: a blur filter on the
+- **v22** (`c823670`): Bug sweep and final master. Foreground blur is worked out at half resolution: a blur filter on the
   full-size canvas cost up to 230 ms a frame, now about 16 ms with the same look, so a full render takes
   about a third less time (615 s down to 420 s). Beat labels finish fading before the cut. The final encode is CRF 22 (about 58 MB), -14 LUFS with
   the true peak at -0.5 dBFS after AAC (v12 went 1.2 dB over).
+- **v23** (`5124c31`): The arena kill. The axe lodges in the gladiator's chest; blood pulses from the wound in
+  three spurts while Angron braces, then he rips it out to a gush, the crowd cheers and the body falls.
+  New `gore`, `spurt` and `rip` sounds.
+- **v24** (`16a826a`): Oenomaus. A second take of the narration (appended to `assets/vo_angron.mp3` at 73.16 s)
+  re-voices "His masters wanted more" and adds: they ordered him to kill Oenomaus, the gladiator who raised
+  him like a son; he refused; so they drove in the Nails and set him on Oenomaus anyway. New scenes: the
+  order in the arena, a sepia flashback of Oenomaus with the boy, the dropped axe, and a red-silhouette frenzy
+  in which Angron kills him. The voice says "Inomius"; it was the closest of four takes.
+- **v25** (`436f16e`): The legion slider holds on Angron's icon for a hedged fan reading: "Some say he was made
+  to be a peacemaker. They turned him into a monster." The icon turns red on the second line. It is worded
+  as a theory because it is one; it is not established canon.
+- **v26** (`c1ed8d2`): Acting in the Oenomaus scene: a thumbs-down from the royal box on "kill", Angron's axe
+  hand and brow trembling under the order, Oenomaus breathing and nodding at the refusal, a raised fist.
+- **v27** (`9de198d`): A sideways follow-pan (a new `pan` scene option) keeps the gladiator's and Oenomaus's
+  falls in frame. The arena sand and the frenzy backdrop are widened so the pan never shows an edge.
+- **v28** (`40d25c5`): Sound for the new beats: a war drum under the order, a music-box theme for the
+  flashback, boos at the refusal, driving drums under the frenzy.
+- **v29** (`2733021`): Sync check by speech recognition on the final mix: 213 of 215 words land on their
+  captions (median offset 0.0 s). Name tag changed to "The only father he knew"; the frenzy silhouettes are
+  separated by tone.
+- **v30** (`5f94e0d`): Bug sweep: every 0.2 s of the timeline rendered headless with no script errors or blank
+  frames; -14.0 LUFS integrated, -0.5 dBFS true peak. Softer brows on the child in the flashback, smaller
+  dust puff under the dropped axe.
+- **v31** (`4600b20`): After the rip-out the stands stay on their feet, fists pumping, through the cheer.
+- **v32**: Final master, CRF 22 (about 66 MB), 108.5 s.
