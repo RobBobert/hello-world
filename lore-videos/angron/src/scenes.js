@@ -508,7 +508,7 @@ function buildAll() {
     blood(HITS[5][1][0], HITS[5][1][1], inv(hit3, hit3 + 1.1, t0), 5, 18, 320);
     debris(420, g, t0, hit3, 85, 14, '#8a5634', 1.1); debris(800, g, t0, hit3, 86, 8, '#8a5634', .8);
     arenaFG(t);
-  }, { vig: .5, dust: ['255,225,190', 36] });
+  }, { vig: .5, dust: ['255,225,190', 36], pan: t => 80 * E.io(inv(rip + .15, rip + .8, t)) });
   bot(T.arena + .15, hA - .1, 'YEARS LATER', 58);
   // the camera arcs with the exchange: drifts left over the parries, swings right as Angron drives forward
   SCENES[SCENES.length - 1].arc = (t, lt) => { const m = (kf(t - .12, A_X) + kf(t - .12, G_X)) / 2; return (m - 600) * .55 + Math.sin(lt * .9) * 10; };
@@ -646,12 +646,12 @@ function buildAll() {
   impact(fzK, 26, 'braam', 1.1, { zoom: .09, x: 640, y: 1100, frame: 'lines', chroma: 12 });
   scene(T.frenzy, T.pain, (t, lt) => {
     const lunge = E.inQ(inv(T.frenzy + .2, fzK, t)), fall = E.inQ(inv(fzK + .05, fzK + .6, t)), hitK = inv(fzK, fzK + .5, t);
-    rect(0, 0, W, H, rgrad(560, 1000, 60, 1300, [[0, '#a3150f'], [1, '#1a0203']]));
+    rect(-200, 0, W + 400, H, rgrad(560, 1000, 60, 1300, [[0, '#a3150f'], [1, '#1a0203']]));
     for (let i = 0; i < 2; i++) { const q = inv(fzK + i * .15, fzK + .8 + i * .15, t); if (q > 0 && q < 1) ring(640, 1080, q * 1100, '#ff6a4a', 24 * (1 - q), 1 - q); }
     embers(t, 8, 50, 1);
     const g = 1560, sh = (noise1(t * 40, 3) - .5) * 14, zf = lerp(1, 1.12, E.io(inv(fzK + .3, T.pain, t)));
     save(); ctx.translate(540, 1300); ctx.scale(zf, zf); ctx.translate(-540, -1300);
-    rect(0, g, W, H - g, '#140102');
+    rect(-200, g, W + 400, H - g, '#140102');
     // Oenomaus: arms open, he does not fight back
     const of = oenomausFig({ aL: -40, aR: 40, bendL: 8, bendR: 8 });
     drawSil(of, 640 + 30 * fall, g + 20 * fall, 1.9, '#0b0000', { flip: true, rot: 1.25 * fall });
@@ -672,7 +672,7 @@ function buildAll() {
     restore();
     flash(.6 * (1 - inv(fzK, fzK + .12, t)) * (t >= fzK ? 1 : 0), '#fff');
     flash(inv(T.pain - .25, T.pain, t), '#000');
-  }, { vig: .6 });
+  }, { vig: .6, pan: t => 90 * E.io(inv(fzK + .1, fzK + .7, t)) });
 
   // ================= 7. PAIN / RAGE =================
   const rageT = ct('c12') + .05;
@@ -1220,9 +1220,9 @@ function arenaBG(t, o = {}) {
   texFill('stone', -120, 922, W + 240, 148, 1);
   for (let i = -1; i < 7; i++) { const x = 60 + i * 180; ctx.fillStyle = '#2a140c'; ctx.beginPath(); ctx.roundRect(x, 945, 110, 125, [55, 55, 0, 0]); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); }
   ctx.restore();
-  rect(0, 1070, W, H - 1070, vgrad(1070, H, dusk ? [[0, '#9a4a2c'], [1, '#5e2a18']] : [[0, '#dca064'], [1, '#b06a3a']]));
-  texFill('sand', 0, 1072, W, H - 1072, 1); texFill('sand', 0, 1072, W, H - 1072, .5, 'source-over', 2.2);
-  line(0, 1070, W, 1070, INK, 5);
+  rect(-160, 1070, W + 320, H - 1070, vgrad(1070, H, dusk ? [[0, '#9a4a2c'], [1, '#5e2a18']] : [[0, '#dca064'], [1, '#b06a3a']]));
+  texFill('sand', -160, 1072, W + 320, H - 1072, 1); texFill('sand', -160, 1072, W + 320, H - 1072, .5, 'source-over', 2.2);
+  line(-160, 1070, W + 160, 1070, INK, 5);
   const r = rng(9); for (let i = 0; i < 18; i++) { const x = r() * W, y = 1120 + r() * 780; line(x, y, x + 40 + r() * 80, y, 'rgba(90,40,20,.3)', 4); }
   if (o.throwT != null) for (let i = 0; i < 9; i++) {
     const r2 = rng(600 + i), t0 = o.throwT + r2() * .9, q = (rt - t0) / (.8 + r2() * .3);
@@ -1408,6 +1408,7 @@ function renderFrame(t) {
   const [zx, zy, zk] = zoomAt(t);
   if (zk) { ctx.translate(zx, zy); ctx.scale(1 + zk, 1 + zk); ctx.translate(-zx, -zy); }
   for (const c of CUTINS) if (t >= c.t && t < c.t + c.d) { const z = c.z * (1 + .04 * (t - c.t) / c.d); ctx.translate(c.x, c.y); ctx.scale(z, z); ctx.translate(-c.x, -c.y); }
+  if (s.pan) ctx.translate(-s.pan(t), 0); // sideways follow, e.g. to keep a falling body in frame
   LIGHT = null; ARC = s.arc ? s.arc(t, lt) : 0;
   s.draw(t, lt);
   if (LIGHT) lightPool(LIGHT);
