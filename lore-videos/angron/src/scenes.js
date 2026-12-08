@@ -533,9 +533,12 @@ function buildAll() {
   cue(memIn - .05, 'whoosh', .6); cue(memIn, 'shine', .5); cue(memOut - .05, 'whoosh', .6);
   cue(refT + .36, 'clang', 1.1); cue(refT + .4, 'thud', .7); cue(refT + .5, 'boo', 1, { dur: 1.8 }); cue(refT + .78, 'cloth', .8); cue(refT + .8, 'growl', .6, { dur: .7 }); cue(refT - .1, 'gap', 1, { dur: .1 });
   impact(refT + .37, 8, null, 0, { zoom: .02, x: 470, y: 1460 });
-  const looseAxe = (x, y, rot) => { save(); ctx.translate(x, y); ctx.rotate(rot);
-    rect(-7, -110, 14, 200, '#5a3a22'); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(-7, -110, 14, 200);
-    ctx.beginPath(); ctx.moveTo(6, -100); ctx.quadraticCurveTo(80, -110, 92, -40); ctx.quadraticCurveTo(60, -50, 6, -46); ctx.closePath(); ctx.fillStyle = '#b9c1c8'; ctx.fill(); ctx.stroke(); restore(); };
+  // the same axe he holds (drawn by propAxe, so it keeps its shape): hanging blade-down, it drops, lands blade-first and tips over
+  const looseAxe = (k) => {
+    const f = new Fig(); propAxe(f, 0, 0, 0, null, { tilt: 0, len: 110 });
+    const fall = E.inQ(clamp(k / .5)), tip = E.inQ(inv(.5, 1, k)), L = 110 * .55 * 1.9; // grip to blade end
+    const bx = lerp(395, 420, fall), by = lerp(1265 + L, ARG - 8, fall), rot = 1.45 * tip + (k >= 1 ? .03 * react(1, 1) : 0);
+    ctx.save(); ctx.translate(bx, by); ctx.rotate(rot); drawFig(f, 0, -L, 1.9, { breathe: false }); ctx.restore(); };
   scene(T.oeno, T.surgery, (t, lt) => {
     if (t >= memIn && t < memOut) { // ---- the memory: a warm, faded cell; the old man's hand on a child's head
       const mk = inv(memIn, memOut, t);
@@ -578,9 +581,7 @@ function buildAll() {
       fistL: after && t > refT + .5, clench: after ? .5 * up : 0, flap: flapR, browShake: ordered * (after ? 0 : .6),
       itemR: dk > 0 ? null : { fn: (f, hx, hy, a, gg) => propAxe(f, hx, hy, a, gg, { tilt: 0, len: 110 }) } });
     drawFig(fig, 330, g, 1.9);
-    if (dk > 0) { const hx = 330 + 70, hy = g - 230; const x = lerp(hx + 20, 470, dk), y = lerp(hy, g - 14, E.inQ(dk)) - (dk >= 1 ? 0 : 0);
-      looseAxe(x, y, lerp(0, 1.42, E.inQ(dk)) + (dk >= 1 ? .02 * react(t - refT - .38, .25) : 0));
-      if (dk >= 1) dustRing(470, g, t, refT + .38, 110); }
+    if (dk > 0) { looseAxe(dk); if (dk >= 1) dustRing(500, g, t, refT + .38, 110); }
     { const kT = wt('o1', 'kill') - .1, q = E.back(inv(kT, kT + .25, t)) * (1 - inv(memIn - .35, memIn - .1, t)), bx = 540, by = 770 + 10 * Math.sin(t * 3);
       if (q > 0) { circle(bx, by, 120 * q, rgrad(bx, by, 0, 120 * q, [[0, 'rgba(255,60,40,.45)'], [1, 'rgba(255,60,40,0)']]));
         withT(bx, by, q * 1.6, 0, () => { for (const [x0, y0, w0, h0, r0] of [[-12, 18, 24, 58, 10], [-34, -30, 68, 56, 16]]) { ctx.beginPath(); ctx.roundRect(x0, y0, w0, h0, r0); ctx.fillStyle = '#d8ae3d'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.stroke(); } for (let i = 0; i < 3; i++) line(-26, -14 + i * 14, 22, -14 + i * 14, '#8a6a1a', 3); }); } }
@@ -1076,7 +1077,8 @@ function buildAll() {
 
   // ================= 15. END CARD =================
   cue(T.end, 'endhit', .8); cue(T.end + .45, 'motif', .7);
-  scene(T.end, T.fin, (t, lt) => {
+  T.thumb = T.fin - 2;
+  scene(T.end, T.thumb, (t, lt) => {
     rect(0, 0, W, H, '#1c1512');
     const k1 = inv(ct('c32') - .05, ct('c32') + .2, t), k2 = inv(ct('c33') - .05, ct('c33') + .2, t);
     capText('HE GAINED A FATHER.', W / 2, 470, 104, '#f3ede3', { a: k1, sc: lerp(1.2, 1, E.back(k1)), font: 'Anton', weight: 400 });
@@ -1091,6 +1093,26 @@ function buildAll() {
     serifText('Should he have died with them?', W / 2, 1410, 46, '#efe8dc', inv(ct('c33') + .4, ct('c33') + .8, t), 700);
     serifText('Yes or No — Horus Heresy next?', W / 2, 1490, 42, '#d4a537', inv(ct('c33') + .7, ct('c33') + 1.1, t), 700);
   }, { noVig: true });
+
+  // ================= THUMBNAIL (last 2 s, so it can be picked as the cover frame) =================
+  cue(T.thumb, 'endhit', .9);
+  scene(T.thumb, T.fin + 1, (t) => {
+    rect(0, 0, W, H, rgrad(540, 1150, 60, 1500, [[0, '#c41d12'], [.55, '#5a0707'], [1, '#120102']]));
+    for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, a2 = a + Math.PI / 28 * .55;
+      poly([[540, 1150], [540 + Math.cos(a) * 2200, 1150 + Math.sin(a) * 2200], [540 + Math.cos(a2) * 2200, 1150 + Math.sin(a2) * 2200]], 'rgba(255,90,50,.10)'); }
+    embers(0.6, 7, 70, 1);
+    setLight({ x: 540, y: 1950, col: '255,80,50', shade: '50,0,10', k: .6, rim: .9, d: 22, wash: ['255,140,130', .15] });
+    const fig = angronFig({ age: 'adult', mood: 'rage', redEyes: true, nails: 6, nailGlow: 1.3, aL: -30, aR: 30, bendL: 60, bendR: 60, fist: true,
+      crouch: .35, stance: 1.6, veins: 1, vein: { grow: 1, phase: .3, t: 0 }, clench: .6, lid: .3, mouth: 'roar', jaw: 1, browShake: 0 });
+    const s = 4.3, fx = 540, fy = 1150 + (193.2 - 9) * s;
+    softSil(fig, s * 1.25, '#140002', .55, {}, c => c.translate(fx, fy - 40));
+    silGlow(fig, fx, fy, s, '#ff2a12', .55, .1);
+    drawFig(fig, fx, fy, s);
+    // title, kept in the upper third, clear of the app buttons at the bottom and right
+    capText('XII · ANGRON', W / 2, 150, 64, CAP_GOLD, { font: 'Anton', weight: 400 });
+    capText('THEY PUT NAILS', W / 2, 250, 150, '#f6f0e4', { font: 'Anton', weight: 400 });
+    capText('IN HIS BRAIN', W / 2, 410, 150, '#ff3b2c', { font: 'Anton', weight: 400 });
+  }, { noCam: true, vig: .55 });
 
   for (const sc of SCENES) if ([0, T.slider, T.end].includes(sc.from)) sc.noCam = true; // map, slider and end card stay locked
 

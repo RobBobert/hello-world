@@ -4,8 +4,8 @@ A 9:16 Warhammer 40k lore short in the same style as the Sanguinius short: a dis
 map, a legion slider that lands on **XII · Angron / World Eaters**, then his backstory from Nuceria to the
 naming of the World Eaters. It runs 105.9 s at 1080x1920, 30 fps.
 
-Final video: `angron_lore_short_v35.mp4`. Earlier versions are in git history: v1 as `angron_lore_short.mp4`, v2 as
-`angron_lore_short_v2.mp4`, v12 as `angron_lore_short_v12.mp4`, v22 as `angron_lore_short_v22.mp4`, v32 as `angron_lore_short_v32.mp4`, v33 as `angron_lore_short_v33.mp4`, v34 as `angron_lore_short_v34.mp4`. The other versions were never committed as video, but
+Final video: `angron_lore_short_v36.mp4`, cover image `angron_thumbnail.png`. Earlier versions are in git history: v1 as `angron_lore_short.mp4`, v2 as
+`angron_lore_short_v2.mp4`, v12 as `angron_lore_short_v12.mp4`, v22 as `angron_lore_short_v22.mp4`, v32 as `angron_lore_short_v32.mp4`, v33 as `angron_lore_short_v33.mp4`, v34 as `angron_lore_short_v34.mp4`, v35 as `angron_lore_short_v35.mp4`. The other versions were never committed as video, but
 each one rebuilds from its commit (see the Changelog).
 
 ## Rebuild
@@ -17,7 +17,7 @@ NODE_PATH=/opt/node-tools/node_modules node render.js --cues-only  # export SFX 
 python3 audio.py                                                   # score + SFX + VO mix -> build/mix.wav
 NODE_PATH=/opt/node-tools/node_modules node render.js --workers 4  # frames -> build/video_silent.mp4
 ffmpeg -i build/video_silent.mp4 -i build/mix.wav -c:v libx264 -preset slow -crf 22 -tune film -pix_fmt yuv420p \
-  -c:a aac -b:a 192k -shortest -movflags +faststart angron_lore_short_v35.mp4
+  -c:a aac -b:a 192k -shortest -movflags +faststart angron_lore_short_v36.mp4
 ```
 
 `./make_version.sh v22 55.8 8` runs all of that in one go: audio and video in parallel, then the mux and an 8-second
@@ -76,7 +76,7 @@ position on the galaxy map is stylised.
   tremor carry into the chain break (he shakes harder until the chains snap), the refusal, the War Hounds
   hall and the sons scene.
 
-v3 to v35 are cumulative. Each builds on the one before. Tags could not be pushed, so the commit for each
+v3 to v36 are cumulative. Each builds on the one before. Tags could not be pushed, so the commit for each
 version is listed instead. Check out the commit and run `./make_version.sh vN` to rebuild that version.
 
 - **v3** (`43e8ddb`): Fight choreography. Keyframed poses with hit-stop (the animation freezes for a few frames
@@ -172,6 +172,10 @@ version is listed instead. Check out the commit and run `./make_version.sh vN` t
 - **v34** (`ac8c575`): The peacemaker idea is now spoken, not silent text under the slider: "Some say he was born for
   peace. They made him a monster." (take E, appended to the VO at 87.84 s), captioned at the top like every
   other line, with the icon turning red on "monster". Final master, CRF 22 (about 67 MB), 111.1 s.
-- **v35**: The peacemaker line is removed entirely (spoken and on screen) and the slider is back to its
+- **v35** (`fb9cfd7`): The peacemaker line is removed entirely (spoken and on screen) and the slider is back to its
   original short hold. Take E stays at the end of `assets/vo_angron.mp3` but no clip uses it. Final master,
   CRF 22 (about 65 MB), 105.9 s.
+- **v36**: Thumbnail in the last 2 seconds (a rage close-up under "They put nails in his brain"), so it can be
+  picked as the cover frame; also exported as `angron_thumbnail.png`. The axe Angron drops at the refusal is
+  now drawn with the same `propAxe` as the one in his hand (it used to turn into a scythe-like shape); it slips
+  from his grip, lands blade-first and tips over. Final master, CRF 22 (about 66 MB), 105.9 s.
