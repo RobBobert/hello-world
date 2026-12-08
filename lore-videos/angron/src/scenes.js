@@ -175,9 +175,6 @@ function buildAll() {
     let lo = sL, hi = sLand; for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (sliderP(m) < i - .0001) lo = m; else hi = m; }
     cue(hi, 'tick', i === pEnd ? 1.2 : .7);
   }
-  // the fan reading of what he was meant to be, hedged: it is a theory, not canon
-  const pk1 = ct('p1'), pk2 = wt('p1', 'they');
-  cue(pk2 - .12, 'gap', 1, { dur: .12 }); cue(wt('p1', 'monster'), 'sting', 1); cue(wt('p1', 'monster'), 'sub', .9);
   cue(sLand + .02, 'lock', 1); cue(T.planet - .9, 'riser', .9); cue(T.planet, 'boom', 1);
   scene(T.slider, T.planet, (t) => {
     rect(0, 0, W, H, '#06080e'); stars(12, 160, t);
@@ -190,8 +187,7 @@ function buildAll() {
       const landed = t > sLand && i === pEnd;
       const a = clamp(1.3 - Math.abs(d) * .32) * (zk > 0 && i !== pEnd ? 1 - zk * 3 : 1);
       const pulse = landed ? 1 + .06 * Math.sin((t - sLand) * 9) * Math.exp(-(t - sLand) * 1.5) : 1;
-      const mon = landed ? inv(wt('p1', 'monster'), wt('p1', 'monster') + .25, t) : 0;
-      legionIcon(L, x, cy, r * pulse * (1 + .08 * react(t - wt('p1', 'monster'), .3)), { a, ring: mon > .5 ? '#e3342b' : near > .5 ? '#e0b23c' : '#8a6a2a', glow: landed ? E.outC(inv(sLand, sLand + .35, t)) * (1 + .6 * mon) : 0 });
+      legionIcon(L, x, cy, r * pulse, { a, ring: near > .5 ? '#e0b23c' : '#8a6a2a', glow: landed ? E.outC(inv(sLand, sLand + .35, t)) : 0 });
       alpha(a * (landed ? 0 : 1), () => { ctx.font = `600 ${near > .5 ? 40 : 30}px Oswald`; ctx.textAlign = 'center'; ctx.fillStyle = near > .5 ? '#e0b23c' : '#8d8778'; ctx.fillText(L.n, x, cy + r + 52); });
     }
     restore();
@@ -1103,8 +1099,7 @@ function buildAll() {
   const grey = (text, t) => ({ text, color: CAP_GREY, t }), red = (text, t) => ({ text, color: CAP_RED, t });
   const HEAVY = ['impact', 'boom', 'braam', 'sub', 'stab', 'snap', 'land', 'teleport', 'hit', 'shatter', 'endhit', 'bodyfall', 'clink', 'gate'];
   const redS = (text, t) => { if (!CUES.some(c => Math.abs(c.t - t) < .35 && HEAVY.includes(c.type))) cue(t - .25, 'sting', .45); return red(text, t); };
-  G(ct('p1'), T.planet - .55, grey('SOME SAY HE WAS BORN FOR PEACE.', ct('p1')), redS('THEY MADE HIM A MONSTER.', wt('p1', 'they')));
-  G(ct('c1'), ct('p1') - .05, grey('THEY PUT NAILS IN HIS BRAIN...', ct('c1')), redS('AND MADE HIM KILL FOR A CROWD.', wt('c1', 'and')));
+  G(ct('c1'), T.planet - .55, grey('THEY PUT NAILS IN HIS BRAIN...', ct('c1')), redS('AND MADE HIM KILL FOR A CROWD.', wt('c1', 'and')));
   G(ct('c3'), T.pod, grey('A WORLD RULED BY THE HIGH RIDERS.', ct('c3')), red('WHERE SLAVES BLED FOR SPORT.', wt('c3', 'where')));
   G(ct('c4'), T.sold, grey('THE CHILD FELL FROM THE STARS.', ct('c4')), redS('SLAVERS FOUND HIM FIRST.', ct('c5')));
   G(ct('c6'), T.arena, grey('THEY SOLD HIM TO THE FIGHTING PITS', ct('c6')), red("OF DESH'EA.", wt('c6', 'of')));

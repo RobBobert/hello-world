@@ -12,8 +12,7 @@ SR = 44100
 # id, rough src start, rough src end, gap before (seconds of video before this clip starts)
 CLIPS = [
     ("c1",   0.00,  4.45, 2.60),  # They put nails in his brain... and made him kill for a crowd!
-    ("p1",  88.00, 92.48, 0.45),  # Some say he was born for peace. They made him a monster. (take E, at 87.84 s)
-    ("c2",   4.78,  5.80, 1.90),  # Nuceria.
+    ("c2",   4.78,  5.80, 1.60),  # Nuceria.
     ("c3",   6.08, 10.85, 0.25),  # A world ruled by the High Riders, where slaves bled for sport.
     ("c4",  11.18, 13.20, 0.50),  # The child fell from the stars.
     ("c5",  13.38, 15.00, 0.45),  # Slavers found him first.
